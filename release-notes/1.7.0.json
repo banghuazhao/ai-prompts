@@ -1,0 +1,8 @@
+{
+  "version": "1.7.0",
+  "build": "3",
+  "whatsNew": {
+    "en-US": "• Explore and search Skills.sh in the new Skills tab. Read skill guides and security audit results, and save skills for later.\n• Browse, filter, and edit prompts in the refreshed libraries. Open Favorites using the heart icon in Prompts or Vibe Prompts.",
+    "zh-Hans": "• 在全新的「技能」标签页浏览和搜索 Skills.sh，查看技能指南和安全审计结果，并保存感兴趣的技能。\n• 在更新后的提示词库中浏览、筛选和编辑提示词。轻点「提示词」或「Vibe 提示词」页面的心形图标，即可打开收藏。"
+  }
+}
