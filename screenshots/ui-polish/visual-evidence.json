@@ -1,0 +1,376 @@
+{
+  "schemaVersion": "uizze.visual-evidence.v1",
+  "scope": "AI Prompts iOS library, search, favorites, prompt detail and editor, More and Settings polish.",
+  "platform": "ios",
+  "comparison": "existing-system",
+  "baseline": "Version 1.6.0 iPhone Duo outer-display library captures at 1398 × 2034.",
+  "sources": [
+    {
+      "path": "../../AIPrompts/Components/Common/LibraryFilterButton.swift",
+      "sha256": "0ef942d0c74553a1bfa178e21542adf48ff01ef3dc253a11d2da61e53a38afbc"
+    },
+    {
+      "path": "../../AIPrompts/Components/Common/LiquidGlass.swift",
+      "sha256": "90bf4ad225d6d0a86c1bad0540b76f92f4d3dc0813c97731188b770affbf05c4"
+    },
+    {
+      "path": "../../AIPrompts/Components/Common/NewContentViews.swift",
+      "sha256": "1cede5e605c4038abcf87afd7005deae20b3844722444704d96525cb23fd8c17"
+    },
+    {
+      "path": "../../AIPrompts/Components/Common/PromptCustomizeView.swift",
+      "sha256": "db1c509268d66fc15d730e3ae5c04fd323447ee996ba530a4d49f629552ea012"
+    },
+    {
+      "path": "../../AIPrompts/Components/Common/PromptDetailContent.swift",
+      "sha256": "c982191414bfdd0d5d27e087e073124621540bf826c2aa5f2b2496b6d4a169da"
+    },
+    {
+      "path": "../../AIPrompts/Components/Common/PromptLibraryRow.swift",
+      "sha256": "8ab47c1e94d0b617dda407d3430b070aadf44ee6aeb788b8c10e06a2f41729cf"
+    },
+    {
+      "path": "../../AIPrompts/Components/Favorites/Favorites.swift",
+      "sha256": "5ccdb913e24eb3eb6f99ee5b9424e46998a235dfebca3e7d4371fea7b23dcc36"
+    },
+    {
+      "path": "../../AIPrompts/Components/MorePage/MoreView.swift",
+      "sha256": "710621b6de74f263a0d67352cd1ecafad9f015a070a101ebb73daba31e8e9f0c"
+    },
+    {
+      "path": "../../AIPrompts/Components/MorePage/QuickLaunchSettingsView.swift",
+      "sha256": "16d1aabe3fe6c4eb8f57b0b56191a05e4ccf220a4c29d247955549dba9d1dbb9"
+    },
+    {
+      "path": "../../AIPrompts/Components/MorePage/SettingView.swift",
+      "sha256": "e1dba18870677dccedb76fefdf7b26b79399200c47f61c1625fb563167db1e9a"
+    },
+    {
+      "path": "../../AIPrompts/Components/Prompts/CategorySelectionSheet.swift",
+      "sha256": "6532402af3fe06dccc88513cccf98c7919b3d2e84696ebacd1531fd2912bfe46"
+    },
+    {
+      "path": "../../AIPrompts/Components/Prompts/PromptDetail.swift",
+      "sha256": "0019c859bd35fe96c01286df519772853926d3964dcb69eebe125c67064a0de8"
+    },
+    {
+      "path": "../../AIPrompts/Components/Prompts/PromptForm.swift",
+      "sha256": "7f306e74138703fff5aaa72317a9d9c686e801131cd2e2311b957ca053860266"
+    },
+    {
+      "path": "../../AIPrompts/Components/Prompts/PromptList.swift",
+      "sha256": "9f04c79b640ef5bf091c7e8ab5d6bad66a2407895a9b4f5c6f6d2958d87fd18e"
+    },
+    {
+      "path": "../../AIPrompts/Components/Prompts/PromptRow.swift",
+      "sha256": "1b134cbddc83f69b6daa2e069e92c7a5558732156321fa411463b67365eaca1d"
+    },
+    {
+      "path": "../../AIPrompts/Components/Prompts/RecentlyUsedShelf.swift",
+      "sha256": "9e776507445a9e11bc6879c760a106efc9893876fd6660d18db9333e211e948e"
+    },
+    {
+      "path": "../../AIPrompts/Components/Search/SearchView.swift",
+      "sha256": "762bf536deeb8ee8793788cc37b0df5353b83e981a43f88a0bf67b0f91e5ff9c"
+    },
+    {
+      "path": "../../AIPrompts/Components/VibePrompt/VibePromptDetail.swift",
+      "sha256": "d27acddd1a809d736570d57b48a8f512190e976139f394b22b2b60dfc7e9fc61"
+    },
+    {
+      "path": "../../AIPrompts/Components/VibePrompt/VibePromptForm.swift",
+      "sha256": "7f3410f7ffbbde5e0ce0604ba75bd4fac1e3ec64e585349efc54bd269e1cdff8"
+    },
+    {
+      "path": "../../AIPrompts/Components/VibePrompt/VibePromptLibraryContent.swift",
+      "sha256": "0833b0d801b3e72bbc2a140e8c8ae391e05b60f6334917a5bb4f771ff969a98b"
+    },
+    {
+      "path": "../../AIPrompts/Components/VibePrompt/VibePromptList.swift",
+      "sha256": "219ad7d4a873140579246601d88242228197c2c7e863d60a999d4ff0cf2eb814"
+    },
+    {
+      "path": "../../AIPrompts/Components/VibePrompt/VibePromptListRow.swift",
+      "sha256": "f123023e8e28b83fbfe6638432c74a490a5b7627b30d193fa83f5dbb2973cc60"
+    },
+    {
+      "path": "../../AIPrompts/Components/VibePrompt/VibePromptListToolbar.swift",
+      "sha256": "ce47564abad8bbcc42a4437f955fa08af133c4e90a1080db8aa91b835ac8b9e0"
+    },
+    {
+      "path": "../../AIPrompts/Components/VibePrompt/VibePromptRow.swift",
+      "sha256": "d5718097f19bbe3a4f4b76928ea8b427c86a68e4b1f914dd0938836ecf8aee83"
+    },
+    {
+      "path": "../../AIPrompts/Components/VibePrompt/VibePromptTechStackFilter.swift",
+      "sha256": "ef4bd1ee88abaa32e86413f7369709dc741017b76a308862779f68a6b70e8f7e"
+    },
+    {
+      "path": "../../AIPrompts/Localizable.xcstrings",
+      "sha256": "0ecabeba4bc4befc0e4289e21f86328170e63307b34ef3e8842f28bcda5e0a79"
+    },
+    {
+      "path": "../../AIPrompts/Service/AppTheme.swift",
+      "sha256": "09f80775e4cd24db0892cd2b0d826d9ef79a3cf6d130c6c582248c6b9a4852d9"
+    },
+    {
+      "path": "../../AIPrompts/Utilies/TextSearch.swift",
+      "sha256": "2a50260e3a3f4b49195d3717c5e3673840a5a02447b5d9a45136e6851be2b427"
+    }
+  ],
+  "requiredChecks": [
+    {
+      "id": "compact-libraries",
+      "kind": "visual"
+    },
+    {
+      "id": "search",
+      "kind": "visual"
+    },
+    {
+      "id": "read-and-edit",
+      "kind": "interaction"
+    },
+    {
+      "id": "library-actions",
+      "kind": "interaction"
+    },
+    {
+      "id": "settings",
+      "kind": "interaction"
+    },
+    {
+      "id": "dark",
+      "kind": "visual"
+    },
+    {
+      "id": "large-type",
+      "kind": "visual"
+    }
+  ],
+  "checks": [
+    {
+      "id": "compact-libraries",
+      "status": "pass",
+      "state": "Prompts and Vibe Prompts at the top of each library",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "locale": "en",
+        "appearance": "light",
+        "textSize": "large"
+      },
+      "observed": "Three complete rows fit on the outer display. The filter, heading and cards share a common edge. Titles wrap and the preview, category or tech stack, heart and copy remain visible.",
+      "artifacts": [
+        {
+          "path": "01-prompts.png",
+          "kind": "image",
+          "sha256": "a26414b831932bc7ca5cba419ee8fd9b8def385188605677858e611ffab2f442"
+        },
+        {
+          "path": "02-vibe-prompts.png",
+          "kind": "image",
+          "sha256": "92cd1f684f722be8d7466ff174e43eb63837448ceb0982c0716fe6f6e4b6c23a"
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "status": "pass",
+      "state": "Search discovery and results for “writing”",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "locale": "en",
+        "appearance": "light",
+        "textSize": "large"
+      },
+      "observed": "Recent and suggested queries are separate and the results use the compact library row. The simulator launch configuration seeded the results query.",
+      "artifacts": [
+        {
+          "path": "03-search.png",
+          "kind": "image",
+          "sha256": "6cf1e8dd1c52d590fb2d3eb47b169cd6c749b9005edf1347a97d54aeff9f6ac9"
+        },
+        {
+          "path": "08-search-results.png",
+          "kind": "image",
+          "sha256": "88bd8ee5f15b3c4111a92bd34eff5f9c926a651278c88ba6753cf84bf3a94e5f"
+        }
+      ]
+    },
+    {
+      "id": "read-and-edit",
+      "status": "pass",
+      "state": "The UX/UI Developer prompt and its editor",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "locale": "en",
+        "appearance": "light",
+        "textSize": "large"
+      },
+      "observed": "Copy and Customize precede the reading surface. The editor begins with the title and prompt and shows the Save action.",
+      "artifacts": [
+        {
+          "path": "04-prompt-detail.png",
+          "kind": "image",
+          "sha256": "e63e2691be4c7321238fa4aee6be3f889baa779988ca88aa1ddbf94fce737d74"
+        },
+        {
+          "path": "11-prompt-editor.png",
+          "kind": "image",
+          "sha256": "5a536729c98e815a8de781ea451880d210075aaf701cc219d1fe3adfa65daf6b"
+        }
+      ],
+      "steps": [
+        "Open global Search with a seeded UX/UI Developer query.",
+        "Tap the matching prompt and wait for Copy Prompt.",
+        "Tap Edit Prompt and verify the editor navigation bar."
+      ]
+    },
+    {
+      "id": "library-actions",
+      "status": "pass",
+      "state": "Category sheet and a prompt saved to Favorites",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "locale": "en",
+        "appearance": "light",
+        "textSize": "large"
+      },
+      "observed": "The category picker opens and dismisses, Copy records Recently Used and writes a library prompt to the simulator clipboard, and the heart state persists across launch into Favorites.",
+      "artifacts": [
+        {
+          "path": "12-categories.png",
+          "kind": "image",
+          "sha256": "59e9ed8cacbe136535aceda1fa3424053f289cb174db0b84e50248d0977b7336"
+        },
+        {
+          "path": "05-favorites.png",
+          "kind": "image",
+          "sha256": "cd4d4c03b14d6dcdf4f6ece4cf5726ea6473240f6256b8fb924160fe183ce93b"
+        }
+      ],
+      "steps": [
+        "Open Categories from Prompts and cancel back to the library.",
+        "Tap Copy and verify that Recently Used appears.",
+        "Verify that the simulator clipboard matches stored prompt text.",
+        "Tap the heart, relaunch into Favorites and verify the saved row."
+      ]
+    },
+    {
+      "id": "settings",
+      "status": "pass",
+      "state": "More and Settings",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "locale": "en",
+        "appearance": "light",
+        "textSize": "large"
+      },
+      "observed": "More groups library information and actions. Settings opens from the first action and displays native controls in sections.",
+      "artifacts": [
+        {
+          "path": "06-more.png",
+          "kind": "image",
+          "sha256": "e75181cebe83c9758da1bb5207f0dea1088fff69a930d5979d3759707efe1381"
+        },
+        {
+          "path": "10-settings.png",
+          "kind": "image",
+          "sha256": "afedda6b5238c790fe52636a814c346183f2ca94efb007b7ce99093407f2665d"
+        }
+      ],
+      "steps": [
+        "Launch More and tap Settings.",
+        "Verify the Settings navigation bar."
+      ]
+    },
+    {
+      "id": "dark",
+      "status": "pass",
+      "state": "Vibe Prompts in dark appearance",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "locale": "en",
+        "appearance": "dark",
+        "textSize": "large"
+      },
+      "observed": "Text, actionable icons and borders remain distinguishable on the dark canvas.",
+      "artifacts": [
+        {
+          "path": "07-vibe-dark.png",
+          "kind": "image",
+          "sha256": "7b4b00747db8ba7505a011dfe4d4d1b4179fc4bd87fb49606752570ce402c32f"
+        }
+      ]
+    },
+    {
+      "id": "large-type",
+      "status": "pass",
+      "state": "Prompts at Accessibility Medium",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "locale": "en",
+        "appearance": "light",
+        "textSize": "accessibility-medium"
+      },
+      "observed": "The category filter expands and row titles wrap onto additional lines. Both row actions remain visible.",
+      "artifacts": [
+        {
+          "path": "09-prompts-large-text.png",
+          "kind": "image",
+          "sha256": "d5a7e5ed70284d41444e506f51e8ee4c99edd71d67b751c4bb5a34114870db4c"
+        }
+      ]
+    }
+  ],
+  "unresolved": [],
+  "limits": [
+    "A separate iOS 18.5 simulator timed out during startup. Captures and interaction checks use iOS 27.1."
+  ],
+  "tests": {
+    "status": "pass",
+    "count": 86
+  }
+}

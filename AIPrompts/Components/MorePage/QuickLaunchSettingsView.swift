@@ -22,6 +22,7 @@ struct QuickLaunchSettingsView: View {
     }
 
     var body: some View {
+        let hidden = hiddenProviders
         List {
             Section {
                 Picker("Default Assistant", selection: Binding($defaultProvider)) {
@@ -29,13 +30,22 @@ struct QuickLaunchSettingsView: View {
                         Text(provider.label).tag(provider)
                     }
                 }
+                .pickerStyle(.menu)
             } footer: {
                 Text("Long-press a prompt and choose Open in \(defaultProvider.label) to skip the detail page. The default assistant is always shown in Quick Launch.")
             }
+            .listRowBackground(AIStudioPalette.surface)
+
+            Section {
+                Toggle("Also Copy the Prompt", isOn: $copiesOnLaunch)
+            } footer: {
+                Text("Some assistants' apps open without the prompt from the link. With this on, it's also on the clipboard, ready to paste.")
+            }
+            .listRowBackground(AIStudioPalette.surface)
 
             Section {
                 ForEach(providers) { provider in
-                    row(for: provider)
+                    row(for: provider, isHidden: hidden.contains(provider))
                 }
                 .onMove(perform: move)
             } header: {
@@ -43,21 +53,21 @@ struct QuickLaunchSettingsView: View {
             } footer: {
                 Text("Drag to reorder. Quick Launch opens the assistant with your prompt filled in.")
             }
-
-            Section {
-                Toggle("Also Copy the Prompt", isOn: $copiesOnLaunch)
-            } footer: {
-                Text("Some assistants' apps open without the prompt from the link. With this on, it's also on the clipboard, ready to paste.")
-            }
+            .listRowBackground(AIStudioPalette.surface)
         }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(16)
+        .scrollContentBackground(.hidden)
+        .background(AIStudioPalette.canvas.ignoresSafeArea())
+        .readableContentWidth(maxWidth: 620)
         .environment(\.editMode, .constant(.active))
         .navigationTitle("Quick Launch")
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func row(for provider: LLMProvider) -> some View {
+    private func row(for provider: LLMProvider, isHidden: Bool) -> some View {
         let isDefault = provider == defaultProvider
-        let isShown = isDefault || !hiddenProviders.contains(provider)
+        let isShown = isDefault || !isHidden
         return Button {
             toggle(provider)
         } label: {
@@ -67,17 +77,21 @@ struct QuickLaunchSettingsView: View {
                     .foregroundStyle(provider.foreground)
                     .frame(width: 30, height: 30)
                     .background(provider.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                Text(provider.label)
-                    .foregroundStyle(.primary)
-                if isDefault {
-                    Text("Default")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(provider.label)
+                        .foregroundStyle(.primary)
+                    if isDefault {
+                        Text("Default")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 Image(systemName: isShown ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isShown ? Color.accentColor : Color.secondary)
+                    .font(.body)
+                    .foregroundStyle(isShown ? AIStudioPalette.accentInk : Color.secondary)
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }

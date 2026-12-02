@@ -222,43 +222,6 @@ private struct SuggestionChips: View {
     }
 }
 
-/// Call-to-action card shown on a detail page when the prompt has fill-in-the-blank variables.
-struct PromptCustomizeCard: View {
-    let variableCount: Int
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            Haptics.shared.vibrateIfEnabled()
-            action()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.title3)
-                    .foregroundColor(.accentColor)
-                    .frame(width: 36, height: 36)
-                    .background(Color.accentColor.opacity(0.12))
-                    .clipShape(Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Customize & Use")
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    Text(variableCount == 1 ? "Fill in 1 blank before copying or launching" : "Fill in \(variableCount) blanks before copying or launching")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundColor(.secondary)
-            }
-            .padding()
-            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .glassCard(interactive: true, fallback: Color(.systemBackground))
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 #Preview {
     PromptCustomizeView(
         title: "Storyteller",

@@ -147,6 +147,16 @@
         }
       }
     },
+    "New prompts" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新提示詞"
+          }
+        }
+      }
+    },
     "New Prompt Idea" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1428,6 +1438,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "Category unavailable" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用此類別"
           }
         }
       }
@@ -4086,6 +4106,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "翻譯"
+          }
+        }
+      }
+    },
+    "Try a search" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試試搜尋"
           }
         }
       }

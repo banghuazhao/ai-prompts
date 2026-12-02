@@ -108,7 +108,7 @@ class PromptListModel {
         // Sort
         switch sortOption {
         case .modifiedDate:
-            prompts = prompts.sorted { $0.modifiedDate > $1.modifiedDate }
+            break // The fetch is already ordered by modified date.
         case .mostUsed:
             let usageByPromptID = Dictionary(usages.map { ($0.promptID, $0) }, uniquingKeysWith: { first, _ in first })
             prompts = prompts.sorted { lhs, rhs in
@@ -204,11 +204,7 @@ class PromptListModel {
     }
 
     var newPromptsCount: Int {
-        prompts.filter(\.isNew).count
-    }
-
-    var showsNewPromptsBanner: Bool {
-        newPromptsCount > 0 && filterOption != .new && searchText.isEmpty
+        prompts.count(where: \.isNew)
     }
 
     func onTapNewPromptsBanner() {
@@ -444,55 +440,58 @@ struct PromptListView: View {
                     // Filtering and sorting run once per update rather than for every use below.
                     let visiblePrompts = model.filteredPrompts
 
-                    AIStudioLibraryHero(
-                        eyebrow: "THE PROMPT LIBRARY",
-                        title: "Find your next idea.",
-                        subtitle: "Thoughtful prompts for writing, learning, creating and everything in between.",
-                        promptCount: model.prompts.count,
-                        symbol: "sparkles.rectangle.stack",
-                        actionTitle: "Categories"
-                    ) {
-                        Haptics.shared.vibrateIfEnabled()
-                        model.onTapSelectCategory()
-                    }
-                    .listRowInsets(EdgeInsets(top: 16, leading: 18, bottom: 18, trailing: 18))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-
-                    if model.showsNewPromptsBanner {
-                        NewPromptsBanner(count: model.newPromptsCount) {
-                            model.onTapNewPromptsBanner()
+                    if !model.isSelecting {
+                        LibraryFilterButton(
+                            title: "Categories",
+                            selection: categorySelection,
+                            symbol: "square.grid.2x2"
+                        ) {
+                            model.onTapSelectCategory()
                         }
-                        .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 18, trailing: 18))
+                        .listRowInsets(EdgeInsets(top: 12, leading: 18, bottom: 8, trailing: 18))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                    }
 
-                    if model.showsRecentlyUsed {
-                        let recentPrompts = model.recentPrompts
-                        if !recentPrompts.isEmpty {
-                            RecentlyUsedShelf(
-                                prompts: recentPrompts,
-                                onSelect: { model.openedPrompt = $0 },
-                                onCustomize: { model.route = .customizing($0) },
-                                onRemove: { PromptUsage.remove(promptID: $0.id) },
-                                onClear: { PromptUsage.removeAll() }
-                            )
-                            .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 18, trailing: 18))
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
+                        if model.filterOption != .new && model.searchText.isEmpty {
+                            let newCount = model.newPromptsCount
+                            if newCount > 0 {
+                                NewPromptsBanner(count: newCount) {
+                                    model.onTapNewPromptsBanner()
+                                }
+                                .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 8, trailing: 18))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                            }
+                        }
+
+                        if model.showsRecentlyUsed {
+                            let recentPrompts = model.recentPrompts
+                            if !recentPrompts.isEmpty {
+                                RecentlyUsedShelf(
+                                    prompts: recentPrompts,
+                                    onSelect: { model.openedPrompt = $0 },
+                                    onCustomize: { model.route = .customizing($0) },
+                                    onRemove: { PromptUsage.remove(promptID: $0.id) },
+                                    onClear: { PromptUsage.removeAll() }
+                                )
+                                .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 12, trailing: 18))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                            }
                         }
                     }
 
                     HStack {
-                        Text(model.searchText.isEmpty ? "Explore prompts" : "Search results")
-                            .font(.title3.bold())
+                        Text(resultsTitle)
+                            .font(.title3.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
                         Spacer()
-                        Text("\(visiblePrompts.count)")
-                            .font(.subheadline.weight(.semibold))
+                        Text(visiblePrompts.count, format: .number)
+                            .font(.subheadline.monospacedDigit())
                             .foregroundStyle(.secondary)
+                            .accessibilityLabel(Text("\(visiblePrompts.count) prompts"))
                     }
-                    .listRowInsets(EdgeInsets(top: 4, leading: 22, bottom: 8, trailing: 22))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 7, trailing: 18))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
 
@@ -510,9 +509,9 @@ struct PromptListView: View {
                                             .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                                         PromptRowView(
                                             prompt: prompt,
+                                            showsActions: false,
                                             onFavorite: {}
                                         )
-                                        .allowsHitTesting(false)
                                     }
                                 }
                                 .buttonStyle(.plain)
@@ -567,17 +566,17 @@ struct PromptListView: View {
                                         }
                                     }
                                 }
+                                .promptSwipeActions(
+                                    isFavorite: prompt.isFavorite,
+                                    onFavorite: { model.onFavorite(prompt) },
+                                    onCopy: { model.onCopy(prompt) },
+                                    onDelete: { model.onDelete(prompt) }
+                                )
                             }
                         }
-                        .listRowInsets(EdgeInsets(top: 3, leading: 18, bottom: 11, trailing: 18))
+                        .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 4, trailing: 18))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                        .promptSwipeActions(
-                            isFavorite: prompt.isFavorite,
-                            onFavorite: { model.onFavorite(prompt) },
-                            onCopy: { model.onCopy(prompt) },
-                            onDelete: { model.onDelete(prompt) }
-                        )
                     }
 
                     if visiblePrompts.isEmpty {
@@ -591,6 +590,7 @@ struct PromptListView: View {
                     }
                 }
                 .listStyle(.plain)
+                .navigationLinkIndicatorVisibility(.hidden)
                 .scrollContentBackground(.hidden)
                 .background(AIStudioPalette.canvas)
                 .navigationDestination(item: $model.openedPrompt) { prompt in
@@ -664,6 +664,10 @@ struct PromptListView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Menu {
+                        Button("Categories", systemImage: "square.grid.2x2") {
+                            Haptics.shared.vibrateIfEnabled()
+                            model.onTapSelectCategory()
+                        }
                         Section(header: Text("Sort By")) {
                             Picker("Sort", selection: $model.sortOption) {
                                 ForEach(PromptListModel.SortOption.allCases) { option in
@@ -679,24 +683,9 @@ struct PromptListView: View {
                             }
                         }
                     } label: {
-                        Label("Sort & Filter", systemImage: model.isDefault ? "arrow.up.arrow.down" : "arrow.up.arrow.down.circle.fill")
+                        Label("Sort & Filter", systemImage: model.isDefault && model.selectedCategory == nil ? "arrow.up.arrow.down" : "arrow.up.arrow.down.circle.fill")
                     }
                     .help("Sort and filter prompts")
-                }
-                
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button(action: {
-                        Haptics.shared.vibrateIfEnabled()
-                        model.onTapSelectCategory()
-                    }) {
-                        if model.selectedCategory != nil {
-                            Image(systemName: "line.3.horizontal.decrease.circle.fill")
-                        } else {
-                            Image(systemName: "line.3.horizontal.decrease.circle")
-                        }
-                    }
-                    .accessibilityLabel("Choose category")
-                    .help("Choose category")
                 }
                 
                 if model.isSelecting {
@@ -816,6 +805,26 @@ struct PromptListView: View {
             }
         }
     }
+
+    private var categorySelection: Text {
+        if let selected = model.selectedCategory {
+            if let category = model.categories.first(where: { $0.id == selected }) {
+                return Text(category.displayTitle)
+            }
+            return Text("Category unavailable")
+        }
+        return Text("All Categories")
+    }
+
+    private var resultsTitle: LocalizedStringKey {
+        if !model.searchText.isEmpty { return "Search results" }
+        switch model.filterOption {
+        case .all: return "Explore prompts"
+        case .new: return "New prompts"
+        case .forDevelopers: return "For Developers"
+        }
+    }
+
 }
 
 #Preview {

@@ -12,8 +12,8 @@ struct NewBadge: View {
             .font(.caption2.weight(.bold))
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(Color.accentColor, in: Capsule())
-            .foregroundColor(.white)
+            .background(AIStudioPalette.violet.opacity(0.10), in: Capsule())
+            .foregroundStyle(AIStudioPalette.accentInk)
             .accessibilityLabel(Text("New prompt"))
     }
 }
@@ -28,24 +28,24 @@ struct NewPromptsBanner: View {
             Haptics.shared.vibrateIfEnabled()
             action()
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                    .font(.title3)
-                    .foregroundColor(.accentColor)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(count == 1 ? "1 new prompt added" : "\(count) new prompts added")
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    Text("Tap to see what's new")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                Spacer()
+                    .foregroundStyle(AIStudioPalette.accentInk)
+                    .accessibilityHidden(true)
+                Text(count == 1 ? "1 new prompt added" : "\(count) new prompts added")
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
-                    .foregroundColor(.secondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
-            .padding()
-            .glassCard(interactive: true, fallback: Color.accentColor.opacity(0.1))
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .frame(minHeight: 44)
+            .background(AIStudioPalette.violet.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

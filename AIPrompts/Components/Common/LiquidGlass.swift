@@ -100,13 +100,13 @@ extension View {
     /// Solid, adaptive content card. Glass remains reserved for floating controls.
     func promptRowSurface() -> some View {
         background {
-            RoundedRectangle(cornerRadius: 22)
+            RoundedRectangle(cornerRadius: AppCornerRadius.card)
                 .fill(AIStudioPalette.surface)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 22)
-                        .strokeBorder(AIStudioPalette.border, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: AppCornerRadius.card)
+                        .strokeBorder(AIStudioPalette.border)
+                        .allowsHitTesting(false)
                 }
-                .shadow(color: AIStudioPalette.ink.opacity(0.06), radius: 12, x: 0, y: 5)
         }
     }
 }

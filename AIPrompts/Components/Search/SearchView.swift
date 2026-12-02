@@ -7,6 +7,7 @@ struct SearchView: View {
     @FetchAll(VibePrompt.all, animation: .default) private var vibePrompts
     @Dependency(\.defaultDatabase) private var database
     @Environment(\.promptCategories) private var categories
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var query = ScreenshotLaunchConfiguration.initialSearchQuery
     @State private var aiSearch = AISearchState()
@@ -17,78 +18,67 @@ struct SearchView: View {
     }
 
     /// Best matches first; equally good matches are in alphabetical order.
-    private var matchingPrompts: [Prompt] {
-        let search = TextSearch(query)
+    private func matchingPrompts(for search: TextSearch) -> [Prompt] {
         guard !search.isEmpty else { return [] }
-        let alphabetical = prompts.sorted { $0.act.localizedCaseInsensitiveCompare($1.act) == .orderedAscending }
         return search.rank(
-            alphabetical,
+            prompts,
             title: { $0.act },
             fields: { prompt in
                 [prompt.prompt, prompt.categoryID.flatMap { categories[$0]?.displayTitle } ?? ""]
-            }
+            },
+            alphabetizeTies: true
         )
     }
 
-    private var matchingVibePrompts: [VibePrompt] {
-        let search = TextSearch(query)
+    private func matchingVibePrompts(for search: TextSearch) -> [VibePrompt] {
         guard !search.isEmpty else { return [] }
-        let alphabetical = vibePrompts.sorted { $0.app.localizedCaseInsensitiveCompare($1.app) == .orderedAscending }
-        return search.rank(alphabetical, title: { $0.app }, fields: { [$0.prompt, $0.techstack, $0.contributor] })
-    }
-
-    /// Natural language search is offered once a query is typed, on devices that can run it.
-    private var canAskAI: Bool {
-        !trimmedQuery.isEmpty && OnDeviceAI.status == .available
+        return search.rank(
+            vibePrompts,
+            title: { $0.app },
+            fields: { [$0.prompt, $0.techstack, $0.contributor] },
+            alphabetizeTies: true
+        )
     }
 
     var body: some View {
+        let search = TextSearch(query)
+        let canAskAI = !search.isEmpty && OnDeviceAI.status == .available
         NavigationStack {
-            let promptResults = matchingPrompts
-            let vibePromptResults = matchingVibePrompts
+            let promptResults = matchingPrompts(for: search)
+            let vibePromptResults = matchingVibePrompts(for: search)
             List {
-                if trimmedQuery.isEmpty {
-                    searchDiscovery
+                if search.isEmpty {
                     if !recentSearches.isEmpty {
                         recentSearchesSection
                     }
+                    searchDiscovery
+                    suggestedSearches
                 }
-                if canAskAI {
-                    aiSection
-                }
-                if !trimmedQuery.isEmpty && promptResults.isEmpty && vibePromptResults.isEmpty {
-                    noResultsCard
+                if !search.isEmpty && promptResults.isEmpty && vibePromptResults.isEmpty {
+                    noResults(canAskAI: canAskAI)
                 }
                 if !promptResults.isEmpty {
                     Section("Prompts") {
                         ForEach(promptResults) { prompt in
-                            NavigationLink(destination: PromptDetailView(model: PromptDetailModel(prompt: prompt)).onAppear(perform: rememberSearch)) {
-                                PromptRowView(prompt: prompt) {
-                                    toggleFavorite(prompt)
-                                }
-                            }
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
+                            resultRow(for: prompt)
                         }
                     }
                 }
                 if !vibePromptResults.isEmpty {
                     Section("Vibe Prompts") {
                         ForEach(vibePromptResults) { vibePrompt in
-                            NavigationLink(destination: VibePromptDetailView(model: VibePromptDetailModel(vibePrompt: vibePrompt)).onAppear(perform: rememberSearch)) {
-                                VibePromptRowView(vibePrompt: vibePrompt) {
-                                    toggleFavorite(vibePrompt)
-                                }
-                            }
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
+                            resultRow(for: vibePrompt)
                         }
                     }
                 }
+                if canAskAI {
+                    aiSection(for: search.query)
+                }
             }
             .listStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
             .scrollContentBackground(.hidden)
-            .background(AIStudioPalette.canvas)
+            .background(AIStudioPalette.canvas.ignoresSafeArea())
             .scrollDismissesKeyboard(.immediately)
             .navigationTitle("Search")
             .searchable(text: $query, prompt: "Prompts and vibe prompts")
@@ -96,76 +86,113 @@ struct SearchView: View {
                 // The Prompts and Vibe Prompts tabs add to the same history.
                 recentSearches = RecentSearches.load()
             }
+            .onChange(of: search.query) { _, newQuery in
+                if let request = aiSearch.request, request.query != newQuery {
+                    aiSearch = AISearchState()
+                }
+            }
             .onSubmit(of: .search) {
                 rememberSearch()
                 if canAskAI {
-                    findWithAI()
+                    startAISearch()
+                }
+            }
+            .task(id: aiSearch.request) { [request = aiSearch.request] in
+                if let request {
+                    await findWithAI(request)
                 }
             }
         }
     }
 
-    private var searchDiscovery: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Image(systemName: "sparkle.magnifyingglass")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 54, height: 54)
-                .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                .accessibilityHidden(true)
+    private var resultInsets: EdgeInsets {
+        EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16)
+    }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("DISCOVER WITH AI")
-                    .font(.caption.weight(.bold))
-                    .tracking(1.5)
-                    .foregroundStyle(AIStudioPalette.cyan)
-                Text("The right prompt starts here")
-                    .font(.system(.title, design: .rounded, weight: .bold))
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Search by title, topic, or the task you want to tackle.")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.94))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text("TRY A SEARCH")
-                    .font(.caption2.weight(.bold))
-                    .tracking(1.2)
-                    .foregroundStyle(.white.opacity(0.9))
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        suggestedSearch("Write better emails", query: "Write better emails", systemImage: "envelope")
-                        suggestedSearch("Explain code", query: "Explain code", systemImage: "chevron.left.forwardslash.chevron.right")
-                        suggestedSearch("Plan a trip", query: "Plan a trip", systemImage: "map")
-                    }
-                }
-                .scrollClipDisabled()
+    private func resultRow(for prompt: Prompt) -> some View {
+        NavigationLink {
+            PromptDetailView(model: PromptDetailModel(prompt: prompt))
+                .onAppear(perform: rememberSearch)
+        } label: {
+            PromptRowView(prompt: prompt) {
+                toggleFavorite(prompt)
             }
         }
-        .padding(22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.heroGradient, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .listRowInsets(EdgeInsets(top: 18, leading: 16, bottom: 8, trailing: 16))
+        .listRowInsets(resultInsets)
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
     }
 
-    private func suggestedSearch(_ title: LocalizedStringKey, query searchQuery: String, systemImage: String) -> some View {
+    private func resultRow(for vibePrompt: VibePrompt) -> some View {
+        NavigationLink {
+            VibePromptDetailView(model: VibePromptDetailModel(vibePrompt: vibePrompt))
+                .onAppear(perform: rememberSearch)
+        } label: {
+            VibePromptRowView(vibePrompt: vibePrompt) {
+                toggleFavorite(vibePrompt)
+            }
+        }
+        .listRowInsets(resultInsets)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    private var searchDiscovery: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .font(.headline)
+                .frame(width: 36, height: 36)
+                .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 11))
+                .accessibilityHidden(true)
+
+            Text("Search by title, topic, or the task you want to tackle.")
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(.white)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AIStudioPalette.heroGradient, in: RoundedRectangle(cornerRadius: 16))
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    private var suggestedSearches: some View {
+        Section("Try a search") {
+            searchShortcut("AI Writing Tutor", systemImage: "pencil.line")
+            searchShortcut("JavaScript Console", systemImage: "chevron.left.forwardslash.chevron.right")
+            searchShortcut("Travel Guide", systemImage: "map")
+        }
+    }
+
+    private func searchShortcut(_ search: String, systemImage: String) -> some View {
         Button {
             Haptics.shared.vibrateIfEnabled()
-            query = searchQuery
+            query = search
         } label: {
-            Label(title, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(.white.opacity(0.15), in: Capsule())
-                .overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1))
+            HStack(spacing: 12) {
+                Image(systemName: systemImage)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                Text(search)
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.backward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18))
+        .listRowSeparatorTint(AIStudioPalette.border)
+        .listRowBackground(Color.clear)
     }
 
     // MARK: - Recent searches
@@ -173,27 +200,12 @@ struct SearchView: View {
     private var recentSearchesSection: some View {
         Section {
             ForEach(recentSearches, id: \.self) { search in
-                Button {
-                    Haptics.shared.vibrateIfEnabled()
-                    query = search
-                } label: {
-                    Label {
-                        Text(search)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                    } icon: {
-                        Image(systemName: "clock.arrow.circlepath")
-                            .foregroundStyle(.secondary)
+                searchShortcut(search, systemImage: "clock")
+                    .swipeActions {
+                        Button("Remove", role: .destructive) {
+                            removeRecentSearch(search)
+                        }
                     }
-                    .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .swipeActions {
-                    Button("Remove", role: .destructive) {
-                        removeRecentSearch(search)
-                    }
-                }
             }
         } header: {
             HStack {
@@ -201,17 +213,16 @@ struct SearchView: View {
                 Spacer()
                 Button("Clear") {
                     Haptics.shared.vibrateIfEnabled()
-                    withAnimation {
+                    withAnimation(reduceMotion ? nil : .default) {
                         recentSearches = []
                     }
                     RecentSearches.save([])
                 }
                 .font(.subheadline)
+                .frame(minHeight: 44)
                 .accessibilityLabel("Clear recent searches")
             }
         }
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
     }
 
     /// Called when a search is submitted or one of its results is opened.
@@ -223,142 +234,120 @@ struct SearchView: View {
     }
 
     private func removeRecentSearch(_ search: String) {
-        withAnimation {
+        withAnimation(reduceMotion ? nil : .default) {
             recentSearches.removeAll { $0 == search }
         }
         RecentSearches.save(recentSearches)
     }
 
-    private var noResultsCard: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: "magnifyingglass")
+    private func noResults(canAskAI: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label("No exact matches", systemImage: "magnifyingglass")
                 .font(.headline)
-                .foregroundStyle(AIStudioPalette.violet)
-                .frame(width: 44, height: 44)
-                .background(AIStudioPalette.violet.opacity(0.11), in: RoundedRectangle(cornerRadius: 14))
-            VStack(alignment: .leading, spacing: 4) {
-                Text("No exact matches")
-                    .font(.headline)
-                if canAskAI {
-                    Text("Try Apple Intelligence, or search with broader words.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("Try searching with broader words or a different topic.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
+                .accessibilityAddTraits(.isHeader)
+            Text(canAskAI
+                ? "Try Apple Intelligence, or search with broader words."
+                : "Try searching with broader words or a different topic.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(AIStudioPalette.border))
+        .listRowInsets(resultInsets)
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
     }
 
     // MARK: - Apple Intelligence
 
-    @ViewBuilder
-    private var aiSection: some View {
-        let hasResults = aiSearch.query == trimmedQuery
-        Section {
-            if aiSearch.isSearching {
+    private func aiSection(for query: String) -> some View {
+        let isCurrent = aiSearch.request?.query == query
+        return Section {
+            if isCurrent && aiSearch.isSearching {
                 Label {
                     Text("Finding prompts…")
                         .foregroundStyle(.secondary)
                 } icon: {
                     ProgressView()
                 }
-            } else if hasResults, let failure = aiSearch.failure {
-                Label(failure.message, systemImage: "exclamationmark.bubble")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            } else if hasResults {
-                if aiSearch.prompts.isEmpty && aiSearch.vibePrompts.isEmpty {
+                .listRowBackground(Color.clear)
+            } else if isCurrent, let failure = aiSearch.failure {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(failure.message, systemImage: "exclamationmark.bubble")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Button("Try Again", action: startAISearch)
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                }
+                .listRowBackground(Color.clear)
+            } else if isCurrent {
+                let matchedPrompts = aiSearch.promptIDs.compactMap { id in prompts.first { $0.id == id } }
+                let matchedVibePrompts = aiSearch.vibePromptIDs.compactMap { id in vibePrompts.first { $0.id == id } }
+                if matchedPrompts.isEmpty && matchedVibePrompts.isEmpty {
                     Text("No prompts fit this request. Try describing it differently.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
                 }
-                ForEach(aiSearch.prompts) { prompt in
-                    NavigationLink(destination: PromptDetailView(model: PromptDetailModel(prompt: prompt)).onAppear(perform: rememberSearch)) {
-                        PromptRowView(prompt: prompt) {
-                            toggleFavorite(prompt)
-                        }
-                    }
+                ForEach(matchedPrompts) { prompt in
+                    resultRow(for: prompt)
                 }
-                ForEach(aiSearch.vibePrompts) { vibePrompt in
-                    NavigationLink(destination: VibePromptDetailView(model: VibePromptDetailModel(vibePrompt: vibePrompt)).onAppear(perform: rememberSearch)) {
-                        VibePromptRowView(vibePrompt: vibePrompt) {
-                            toggleFavorite(vibePrompt)
-                        }
-                    }
+                ForEach(matchedVibePrompts) { vibePrompt in
+                    resultRow(for: vibePrompt)
                 }
             } else {
-                Button {
-                    Haptics.shared.vibrateIfEnabled()
-                    findWithAI()
-                } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: "sparkles")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(AIStudioPalette.violet)
-                            .frame(width: 44, height: 44)
-                            .background(AIStudioPalette.violet.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Find with Apple Intelligence")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.primary)
-                            Text("Get suggestions from your prompt library")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "arrow.up.right")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(AIStudioPalette.violet)
-                    }
-                    .padding(14)
-                    .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+                Button(action: startAISearch) {
+                    Label("Find with Apple Intelligence", systemImage: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Find the best prompts with Apple Intelligence")
+                .buttonStyle(.bordered)
+                .listRowInsets(resultInsets)
+                .listRowBackground(Color.clear)
             }
         } header: {
-            if hasResults || aiSearch.isSearching {
+            if isCurrent {
                 Text("Suggested by Apple Intelligence")
             }
         }
         .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
     }
 
-    private func findWithAI() {
-        guard #available(iOS 26.0, *) else { return }
-        let request = trimmedQuery
+    private func startAISearch() {
+        let query = trimmedQuery
+        guard !query.isEmpty, OnDeviceAI.status == .available,
+              aiSearch.request?.query != query || !aiSearch.isSearching else { return }
+        Haptics.shared.vibrateIfEnabled()
+        aiSearch = AISearchState(request: .init(query: query), isSearching: true)
+    }
+
+    private func findWithAI(_ request: AISearchState.Request) async {
+        guard #available(iOS 26.0, *), aiSearch.request == request,
+              request.query == trimmedQuery, aiSearch.isSearching, !Task.isCancelled else { return }
         // Favorites and recently changed prompts go first in case the list has to be trimmed.
         let orderedPrompts = prompts.sorted {
             ($0.isFavorite ? 1 : 0, $0.modifiedDate) > ($1.isFavorite ? 1 : 0, $1.modifiedDate)
         }
-        let promptsByTitle = Dictionary(orderedPrompts.map { ($0.act, $0) }, uniquingKeysWith: { first, _ in first })
-        let vibePromptsByTitle = Dictionary(vibePrompts.map { ($0.app, $0) }, uniquingKeysWith: { first, _ in first })
+        let promptsByTitle = Dictionary(orderedPrompts.map { ($0.act, $0.id) }, uniquingKeysWith: { first, _ in first })
+        let vibePromptsByTitle = Dictionary(vibePrompts.map { ($0.app, $0.id) }, uniquingKeysWith: { first, _ in first })
         let titles = Array((orderedPrompts.map(\.act) + vibePrompts.map(\.app)).prefix(AISearchState.maxTitles))
 
-        aiSearch = AISearchState(query: request, isSearching: true)
-        Task {
-            var result = AISearchState(query: request)
-            do {
-                let matches = try await PromptAssistant.findPrompts(matching: request, among: titles)
-                result.prompts = matches.compactMap { promptsByTitle[$0] }
-                result.vibePrompts = matches.compactMap { promptsByTitle[$0] == nil ? vibePromptsByTitle[$0] : nil }
-            } catch {
-                result.failure = OnDeviceAIFailure(error)
-            }
-            // Ignore answers for a query the user has already changed.
-            if aiSearch.query == request {
-                aiSearch = result
-            }
+        var result = AISearchState(request: request)
+        do {
+            let matches = try await PromptAssistant.findPrompts(matching: request.query, among: titles)
+            result.promptIDs = matches.compactMap { promptsByTitle[$0] }
+            result.vibePromptIDs = matches.compactMap { promptsByTitle[$0] == nil ? vibePromptsByTitle[$0] : nil }
+        } catch is CancellationError {
+            return
+        } catch {
+            result.failure = OnDeviceAIFailure(error)
         }
+        guard !Task.isCancelled, aiSearch.request == request, request.query == trimmedQuery else { return }
+        aiSearch = result
     }
 
     private func toggleFavorite(_ prompt: Prompt) {
@@ -393,12 +382,17 @@ struct SearchView: View {
 
 /// The latest natural language search and its results.
 private struct AISearchState {
+    struct Request: Equatable {
+        let query: String
+        let id = UUID()
+    }
+
     /// Keeps the list of titles (and the request) inside the on-device model's context window.
     static let maxTitles = 300
 
-    var query: String?
+    var request: Request?
     var isSearching = false
-    var prompts: [Prompt] = []
-    var vibePrompts: [VibePrompt] = []
+    var promptIDs: [Prompt.ID] = []
+    var vibePromptIDs: [VibePrompt.ID] = []
     var failure: OnDeviceAIFailure?
 }

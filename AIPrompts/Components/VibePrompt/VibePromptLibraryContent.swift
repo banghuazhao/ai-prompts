@@ -9,46 +9,36 @@ struct VibePromptLibraryContent: View {
             // Filtering and sorting run once per update rather than for every use below.
             let visibleVibePrompts = model.filteredVibePrompts
 
-            AIStudioLibraryHero(
-                eyebrow: "VIBE CODING",
-                title: "Build the next big thing.",
-                subtitle: "Ready-to-use ideas for apps, games and tools. Pick a stack and start creating.",
-                promptCount: model.vibePrompts.count,
-                symbol: "laptopcomputer.and.iphone",
-                actionTitle: "Tech stacks"
+            LibraryFilterButton(
+                title: "Tech stacks",
+                selection: model.selectedTechStacks.isEmpty ? Text("All") : Text("\(model.selectedTechStacks.count) Selected"),
+                symbol: "laptopcomputer.and.iphone"
             ) {
-                Haptics.shared.vibrateIfEnabled()
                 model.onTapFilterTechStackSheet()
             }
-            .listRowInsets(EdgeInsets(top: 16, leading: 18, bottom: 18, trailing: 18))
+            .listRowInsets(EdgeInsets(top: 12, leading: 18, bottom: 8, trailing: 18))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
 
             if !model.selectedTechStacks.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    GlassGroup(spacing: 8) {
-                        HStack(spacing: 8) {
-                            ForEach(model.selectedTechStacks, id: \.self) { techStack in
-                                Button(action: {
-                                    Haptics.shared.vibrateIfEnabled()
-                                    model.onDeselectTechStack(techStack)
-                                }) {
-                                    HStack(spacing: 4) {
-                                        Text(techStack)
-                                            .font(.callout)
-                                            .foregroundStyle(AIStudioPalette.violet)
-                                        Image(systemName: "xmark.circle.fill")
-                                            .foregroundStyle(AIStudioPalette.violet)
-                                    }
-                                    .padding(.vertical, 6)
+                    HStack(spacing: 8) {
+                        ForEach(model.selectedTechStacks, id: \.self) { techStack in
+                            Button {
+                                Haptics.shared.vibrateIfEnabled()
+                                model.onDeselectTechStack(techStack)
+                            } label: {
+                                Label(techStack, systemImage: "xmark.circle")
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(AIStudioPalette.accentInk)
                                     .padding(.horizontal, 10)
-                                    .glassCapsule(tint: AIStudioPalette.violet.opacity(0.15), interactive: true, fallback: AIStudioPalette.violet.opacity(0.15))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Remove \(techStack) filter")
+                                    .frame(minHeight: 44)
+                                    .background(AIStudioPalette.violet.opacity(0.10), in: Capsule())
+                                    .contentShape(Capsule())
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Remove \(techStack) filter")
                         }
-                        .padding(.vertical, 4)
                     }
                 }
                 .scrollClipDisabled()
@@ -58,14 +48,16 @@ struct VibePromptLibraryContent: View {
             }
 
             HStack {
-                Text(model.searchText.isEmpty ? "Explore builds" : "Search results")
-                    .font(.title3.bold())
+                Text(model.searchText.isEmpty ? LocalizedStringKey("Explore builds") : "Search results")
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text("\(visibleVibePrompts.count)")
-                    .font(.subheadline.weight(.semibold))
+                Text(visibleVibePrompts.count, format: .number)
+                    .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("\(visibleVibePrompts.count) prompts"))
             }
-            .listRowInsets(EdgeInsets(top: 4, leading: 22, bottom: 8, trailing: 22))
+            .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 7, trailing: 18))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
 
@@ -85,6 +77,7 @@ struct VibePromptLibraryContent: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .listStyle(.plain)
+        .navigationLinkIndicatorVisibility(.hidden)
         .scrollContentBackground(.hidden)
         .background(AIStudioPalette.canvas)
         .searchable(text: $model.searchText, prompt: "Search prompts")

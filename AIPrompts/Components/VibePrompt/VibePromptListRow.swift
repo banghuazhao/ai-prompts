@@ -49,7 +49,7 @@ struct VibePromptListRow: View {
                 }
             }
         }
-        .listRowInsets(EdgeInsets(top: 3, leading: 18, bottom: 11, trailing: 18))
+        .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 4, trailing: 18))
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .promptSwipeActions(

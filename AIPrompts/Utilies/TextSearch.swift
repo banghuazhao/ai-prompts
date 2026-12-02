@@ -51,12 +51,12 @@ struct TextSearch {
         score(title: title, fields: fields) != nil
     }
 
-    /// The items that match, best first. Items that score the same keep their order in `items`,
-    /// so sort them the way ties should break before calling this.
+    /// The items that match, best first. Equal scores keep their incoming order by default.
     func rank<Item>(
         _ items: [Item],
         title: (Item) -> String,
-        fields: (Item) -> [String]
+        fields: (Item) -> [String],
+        alphabetizeTies: Bool = false
     ) -> [Item] {
         guard !isEmpty else { return items }
         var scored: [ScoredItem<Item>] = []
@@ -66,7 +66,12 @@ struct TextSearch {
             }
         }
         scored.sort { lhs, rhs in
-            lhs.score != rhs.score ? lhs.score > rhs.score : lhs.offset < rhs.offset
+            if lhs.score != rhs.score { return lhs.score > rhs.score }
+            if alphabetizeTies {
+                let order = title(lhs.item).localizedCaseInsensitiveCompare(title(rhs.item))
+                if order != .orderedSame { return order == .orderedAscending }
+            }
+            return lhs.offset < rhs.offset
         }
         return scored.map { $0.item }
     }

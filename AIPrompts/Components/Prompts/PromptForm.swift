@@ -189,23 +189,22 @@ struct PromptFormView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    introduction
+                VStack(alignment: .leading, spacing: 12) {
                     promptDetailsCard
-                    organizationCard
-
                     if showAnalyzerFeedback {
                         analyzerFeedbackCard
                     }
+
+                    organizationCard
                     if showContextEngineeringTips {
                         contextTipsCard
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 16)
-                .padding(.bottom, 32)
+                .frame(maxWidth: 680, alignment: .leading)
+                .padding(16)
+                .frame(maxWidth: .infinity)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(AIStudioPalette.canvas.ignoresSafeArea())
             .navigationTitle(
                 model.isEdit ?
@@ -214,13 +213,13 @@ struct PromptFormView: View {
             )
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
                         Haptics.shared.vibrateIfEnabled()
                         dismiss()
                     }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         Haptics.shared.vibrateIfEnabled()
                         model.onTapSave()
@@ -251,64 +250,29 @@ struct PromptFormView: View {
         }
     }
 
-    private var introduction: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: "sparkles.rectangle.stack")
-                .font(.title2)
-                .foregroundStyle(AIStudioPalette.cyan)
-                .frame(width: 48, height: 48)
-                .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Group {
-                    if model.isEdit {
-                        Text("Refine your prompt")
-                    } else {
-                        Text("Create a prompt")
-                    }
-                }
-                .font(.caption.bold())
-                .textCase(.uppercase)
-                .tracking(1)
-                .foregroundStyle(AIStudioPalette.cyan)
-                Text("Your ideas, ready for any AI.")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.heroGradient, in: RoundedRectangle(cornerRadius: 24))
-    }
-
     private var promptDetailsCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Label("Prompt Details", systemImage: "text.quote")
-                .font(.headline)
-
-            VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("Title or role")
                     .font(.subheadline.bold())
                 TextField("e.g. Act as an iOS developer", text: $model.prompt.act)
                     .font(.body)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(AIStudioPalette.border))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: AppCornerRadius.button))
+                    .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.button).strokeBorder(AIStudioPalette.border))
                     .accessibilityLabel("Title or role")
             }
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("Prompt Text")
                     .font(.subheadline.bold())
                 TextField("Describe what the AI should do", text: $model.prompt.prompt, axis: .vertical)
                     .font(.body)
-                    .lineLimit(5 ... 10)
-                    .padding(14)
-                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(AIStudioPalette.border))
+                    .lineLimit(4 ... 10)
+                    .padding(12)
+                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: AppCornerRadius.button))
+                    .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.button).strokeBorder(AIStudioPalette.border))
                     .accessibilityLabel("Prompt Text")
                 Label("Tip: wrap words in {{double braces}} (e.g. {{topic}}) to make fill-in-the-blank variables.", systemImage: "lightbulb")
                     .font(.footnote)
@@ -349,32 +313,32 @@ struct PromptFormView: View {
                 } label: {
                     Label("Check Prompt", systemImage: "checklist")
                         .font(.subheadline.bold())
-                        .foregroundStyle(AIStudioPalette.violet)
+                        .foregroundStyle(AIStudioPalette.accentInk)
                         .frame(minHeight: 44)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 12)
                         .background(AIStudioPalette.violet.opacity(0.10), in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(AIStudioPalette.border))
+        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: AppCornerRadius.card))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.card).strokeBorder(AIStudioPalette.border))
     }
 
     private var organizationCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 14) {
             Label("Organize", systemImage: "square.grid.2x2")
                 .font(.headline)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("Category")
                     .font(.subheadline.bold())
                 Button(action: model.onTapSelectCategory) {
                     HStack(spacing: 12) {
                         Image(systemName: "square.grid.2x2.fill")
-                            .foregroundStyle(AIStudioPalette.violet)
+                            .foregroundStyle(AIStudioPalette.accentInk)
                         if let selectedCategory = model.allCategories.first(where: { $0.id == model.prompt.categoryID }) {
                             Text(selectedCategory.displayTitle)
                                 .foregroundStyle(.primary)
@@ -388,10 +352,10 @@ struct PromptFormView: View {
                             .foregroundStyle(.secondary)
                     }
                     .font(.body)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(AIStudioPalette.border))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: AppCornerRadius.button))
+                    .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.button).strokeBorder(AIStudioPalette.border))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Category")
@@ -404,10 +368,10 @@ struct PromptFormView: View {
                 .font(.body)
                 .tint(AIStudioPalette.violet)
         }
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(AIStudioPalette.border))
+        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: AppCornerRadius.card))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.card).strokeBorder(AIStudioPalette.border))
     }
 
     private var analyzerFeedbackCard: some View {
@@ -441,10 +405,10 @@ struct PromptFormView: View {
                 }
             }
         }
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(AIStudioPalette.border))
+        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: AppCornerRadius.card))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.card).strokeBorder(AIStudioPalette.border))
     }
 
     private var contextTipsCard: some View {
@@ -470,10 +434,10 @@ struct PromptFormView: View {
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.violet.opacity(0.08), in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(AIStudioPalette.border))
+        .background(AIStudioPalette.violet.opacity(0.08), in: RoundedRectangle(cornerRadius: AppCornerRadius.card))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.card).strokeBorder(AIStudioPalette.border))
     }
 }
 

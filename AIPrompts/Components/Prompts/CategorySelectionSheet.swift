@@ -8,7 +8,8 @@ import SharingGRDB
 import SwiftUI
 
 struct CategorySelectionSheet: View {
-    @FetchAll(PromptCategory.all) var categories
+    @Environment(\.dismiss) private var dismiss
+    @FetchAll(PromptCategory.all) private var categories
     @State var selectedCategory: PromptCategory.ID?
     /// Number of prompts in the library, shown next to "All" when set.
     var totalCount: Int? = nil
@@ -17,59 +18,64 @@ struct CategorySelectionSheet: View {
     let onSelect: (PromptCategory?) -> Void
 
     var body: some View {
-        List {
-            // 'All' option
-            Button {
-                Haptics.shared.vibrateIfEnabled()
-                onSelect(nil)
-            } label: {
-                HStack {
-                    Text("💬 All")
-                    Spacer()
-                    if let totalCount {
-                        count(totalCount)
-                    }
-                    if selectedCategory == nil {
-                        Image(systemName: "checkmark")
-                            .foregroundColor(.green)
+        NavigationStack {
+            List {
+                categoryRow(Text("All Categories"), count: totalCount, isSelected: selectedCategory == nil) {
+                    onSelect(nil)
+                }
+
+                ForEach(categories) { category in
+                    categoryRow(
+                        Text(category.displayTitle),
+                        count: promptCounts.map { $0[category.id, default: 0] },
+                        isSelected: category.id == selectedCategory
+                    ) {
+                        selectedCategory = category.id
+                        onSelect(category)
                     }
                 }
-                .contentShape(Rectangle()) // Make the whole row tappable
             }
-            .buttonStyle(.plain)
-
-            // MARK: - Reusable Context Menu Modifier
-
-            // Category options
-            ForEach(categories) { category in
-                Button {
-                    Haptics.shared.vibrateIfEnabled()
-                    selectedCategory = category.id
-                    onSelect(category)
-                } label: {
-                    HStack {
-                        Text(category.displayTitle)
-                        Spacer()
-                        if let promptCounts {
-                            count(promptCounts[category.id, default: 0])
-                        }
-                        if category.id == selectedCategory {
-                            Image(systemName: "checkmark")
-                                .foregroundColor(.green)
-                        }
-                    }
-                    .contentShape(Rectangle())
+            .listStyle(.insetGrouped)
+            .glassSheetBackground()
+            .navigationTitle("Categories")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
                 }
-                .buttonStyle(.plain)
             }
         }
-        .glassSheetBackground()
     }
 
-    private func count(_ value: Int) -> some View {
-        Text(value, format: .number)
-            .font(.subheadline.monospacedDigit())
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(Text("\(value) prompts"))
+    private func categoryRow(
+        _ title: Text,
+        count: Int?,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            Haptics.shared.vibrateIfEnabled()
+            action()
+        } label: {
+            HStack(spacing: 10) {
+                title
+                Spacer(minLength: 8)
+                if let count {
+                    Text(count, format: .number)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(Text("\(count) prompts"))
+                }
+                Image(systemName: "checkmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AIStudioPalette.accentInk)
+                    .opacity(isSelected ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 28)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

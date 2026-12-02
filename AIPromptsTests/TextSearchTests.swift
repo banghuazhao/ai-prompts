@@ -70,6 +70,20 @@ struct TextSearchTests {
         #expect(titles("coach", in: items) == ["Zed Coach", "Alpha Coach", "Mid Coach"])
     }
 
+    @Test func alphabeticalTiesKeepRelevanceAndStableDuplicateTitles() {
+        let items = [
+            Item(title: "Zed Coach"),
+            Item(title: "Alpha Coach", body: "First duplicate"),
+            Item(title: "Coach Notes"),
+            Item(title: "Alpha Coach", body: "Second duplicate"),
+            Item(title: "Unrelated"),
+        ]
+        let ranked = TextSearch("coach").rank(
+            items, title: { $0.title }, fields: { [$0.body] }, alphabetizeTies: true
+        )
+        #expect(ranked == [items[2], items[1], items[3], items[0]])
+    }
+
     @Test func matchesTextWithoutSpaces() {
         let items = [Item(title: "英语翻译", body: "我希望你充当英语翻译员"), Item(title: "面试官")]
         #expect(titles("翻译", in: items) == ["英语翻译"])

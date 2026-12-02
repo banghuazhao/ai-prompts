@@ -19,12 +19,14 @@ struct RecentlyUsedShelf: View {
             HStack {
                 Label("Recently Used", systemImage: "clock.arrow.circlepath")
                     .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("Clear") {
                     Haptics.shared.vibrateIfEnabled()
                     onClear()
                 }
                 .font(.subheadline.weight(.semibold))
+                .frame(minHeight: 44)
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Clear recently used prompts")
             }
@@ -72,23 +74,21 @@ private struct RecentPromptCard: View {
     let prompt: Prompt
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        HStack(alignment: .top, spacing: 8) {
             Image(systemName: prompt.forDevs ? "chevron.left.forwardslash.chevron.right" : "text.quote")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AIStudioPalette.violet)
+                .foregroundStyle(AIStudioPalette.accentInk)
                 .accessibilityHidden(true)
             Text(prompt.act)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
         }
         .padding(12)
         .frame(width: 156, alignment: .topLeading)
-        .frame(minHeight: 92, alignment: .topLeading)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(AIStudioPalette.border, lineWidth: 1))
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .frame(minHeight: 64, alignment: .leading)
+        .promptRowSurface()
+        .contentShape(Rectangle())
     }
 }

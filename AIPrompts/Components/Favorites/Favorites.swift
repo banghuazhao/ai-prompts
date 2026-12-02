@@ -5,7 +5,13 @@ import SwiftUINavigation
 @Observable
 @MainActor
 class FavoritesViewModel {
-    var selectedTab = 0
+    enum Collection: Hashable {
+        case prompts
+        case vibePrompts
+        case chats
+    }
+
+    var selectedCollection: Collection = .prompts
 
     @ObservationIgnored
     @FetchAll(
@@ -123,134 +129,21 @@ class FavoritesViewModel {
 
 struct FavoritesView: View {
     @State private var model = FavoritesViewModel()
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                collectionHeader
+            VStack(alignment: .leading, spacing: 0) {
+                collectionPicker
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
 
-                Picker("Favorites", selection: $model.selectedTab) {
-                    Text("Prompts").tag(0)
-                    Text("Vibe").accessibilityLabel("Vibe Prompts").tag(1)
-                    if model.showsAIChats {
-                        Text("Chats").tag(2)
-                    }
+                switch model.selectedCollection {
+                case .prompts: favoritePrompts
+                case .vibePrompts: favoriteVibePrompts
+                case .chats: AIChatHistoryList(chats: model.aiChats)
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .accessibilityLabel("Saved item type")
 
-                // Content based on selected tab
-                if model.selectedTab == 0 {
-                    if model.favoritePrompts.isEmpty {
-                        EmptyFavoritesView(
-                            title: "No Favorite Prompts",
-                            message: "Tap the heart on a prompt to keep it close at hand.",
-                            systemImage: "heart"
-                        )
-                    } else {
-                        List(model.favoritePrompts) { prompt in
-                            NavigationLink(
-                                destination: PromptDetailView(
-                                    model: PromptDetailModel(prompt: prompt)
-                                )
-                            ) {
-                                PromptRowView(prompt: prompt) {
-                                    model.onFavorite(prompt)
-                                }
-                                .contextMenu {
-                                    Button(action: { model.onCopy(prompt) }) {
-                                        Label("Copy", systemImage: "doc.on.doc")
-                                    }
-                                    OpenInDefaultLLMButton(
-                                        prompt: prompt.prompt,
-                                        onNeedsBlanks: { model.route = .customizingPrompt(prompt) }
-                                    ) {
-                                        PromptUsage.record(promptID: prompt.id)
-                                    }
-                                    Button(action: { model.onEdit(prompt) }) {
-                                        Label("Edit", systemImage: "pencil")
-                                    }
-                                    Button(action: { model.onDuplicate(prompt) }) {
-                                        Label("Duplicate", systemImage: "plus.square.on.square")
-                                    }
-                                    Button(action: { model.onFavorite(prompt) }) {
-                                        Label(prompt.isFavorite ? "Unfavorite" : "Favorite", systemImage: prompt.isFavorite ? "heart.slash" : "heart")
-                                    }
-                                    Button(role: .destructive, action: { model.onDelete(prompt) }) {
-                                        Label("Delete", systemImage: "trash")
-                                    }
-                                }
-                            }
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            .promptSwipeActions(
-                                isFavorite: prompt.isFavorite,
-                                onFavorite: { model.onFavorite(prompt) },
-                                onCopy: { model.onCopy(prompt) },
-                                onDelete: { model.onDelete(prompt) }
-                            )
-                        }
-                        .listStyle(.plain)
-                        .scrollContentBackground(.hidden)
-                    }
-                } else if model.selectedTab == 2 {
-                    AIChatHistoryList(chats: model.aiChats)
-                } else {
-                    if model.favoriteVibePrompts.isEmpty {
-                        EmptyFavoritesView(
-                            title: "No Favorite Vibe Prompts",
-                            message: "Tap the heart on a vibe prompt to save your ideas here.",
-                            systemImage: "sparkles"
-                        )
-                    } else {
-                        List(model.favoriteVibePrompts) { vibePrompt in
-                            NavigationLink(
-                                destination: VibePromptDetailView(
-                                    model: .init(vibePrompt: vibePrompt)
-                                )
-                            ) {
-                                VibePromptRowView(vibePrompt: vibePrompt) {
-                                    model.onFavorite(vibePrompt)
-                                }
-                                .contextMenu {
-                                    Button(action: { model.onCopy(vibePrompt) }) {
-                                        Label("Copy", systemImage: "doc.on.doc")
-                                    }
-                                    OpenInDefaultLLMButton(
-                                        prompt: vibePrompt.prompt,
-                                        onNeedsBlanks: { model.route = .customizingVibePrompt(vibePrompt) }
-                                    ) {
-                                        VibePromptUsage.record(vibePromptID: vibePrompt.id)
-                                    }
-                                    Button(action: { model.onEdit(vibePrompt) }) {
-                                        Label("Edit", systemImage: "pencil")
-                                    }
-                                    Button(action: { model.onDuplicate(vibePrompt) }) {
-                                        Label("Duplicate", systemImage: "plus.square.on.square")
-                                    }
-                                    Button(action: { model.onFavorite(vibePrompt) }) {
-                                        Label(vibePrompt.isFavorite ? "Unfavorite" : "Favorite", systemImage: vibePrompt.isFavorite ? "heart.slash" : "heart")
-                                    }
-                                    Button(role: .destructive, action: { model.onDelete(vibePrompt) }) {
-                                        Label("Delete", systemImage: "trash")
-                                    }
-                                }
-                            }
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            .promptSwipeActions(
-                                isFavorite: vibePrompt.isFavorite,
-                                onFavorite: { model.onFavorite(vibePrompt) },
-                                onCopy: { model.onCopy(vibePrompt) },
-                                onDelete: { model.onDelete(vibePrompt) }
-                            )
-                        }
-                        .listStyle(.plain)
-                        .scrollContentBackground(.hidden)
-                    }
-                }
                 if AdManager.isSupported && !model.purchaseManager.isPremiumUserPurchased {
                     BannerView()
                         .frame(height: 50)
@@ -260,7 +153,11 @@ struct FavoritesView: View {
             .readableFrameWidth()
             .background(AIStudioPalette.canvas.ignoresSafeArea())
             .navigationTitle("Favorites")
-            .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: model.showsAIChats) { _, showsAIChats in
+                if !showsAIChats && model.selectedCollection == .chats {
+                    model.selectedCollection = .prompts
+                }
+            }
             // Prompt sheets/alerts
             .sheet(item: $model.route.customizingPrompt, id: \.self) { prompt in
                 PromptCustomizeView(title: prompt.act, prompt: prompt.prompt) {
@@ -303,29 +200,131 @@ struct FavoritesView: View {
         }
     }
 
-    private var collectionHeader: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "heart.text.square.fill")
-                .font(.title2)
-                .foregroundStyle(AIStudioPalette.violet)
-                .frame(width: 50, height: 50)
-                .background(AIStudioPalette.violet.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Your collection")
-                    .font(.system(.headline, design: .rounded, weight: .bold))
-                Text("\(model.favoritePrompts.count + model.favoriteVibePrompts.count + model.aiChats.count) saved items")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
+    @ViewBuilder
+    private var collectionPicker: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            collectionPicker(compact: false)
+                .pickerStyle(.menu)
+        } else {
+            collectionPicker(compact: model.showsAIChats)
+                .pickerStyle(.segmented)
         }
-        .padding(16)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(AIStudioPalette.border, lineWidth: 1))
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
+    }
+
+    private func collectionPicker(compact: Bool) -> some View {
+        Picker("Saved item type", selection: $model.selectedCollection) {
+            Text("Prompts").tag(FavoritesViewModel.Collection.prompts)
+            Text(compact ? "Vibe" : "Vibe Prompts")
+                .accessibilityLabel("Vibe Prompts")
+                .tag(FavoritesViewModel.Collection.vibePrompts)
+            if model.showsAIChats {
+                Text("Chats").tag(FavoritesViewModel.Collection.chats)
+            }
+        }
+    }
+
+    private var rowInsets: EdgeInsets {
+        EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16)
+    }
+
+    @ViewBuilder
+    private var favoritePrompts: some View {
+        if model.favoritePrompts.isEmpty {
+            EmptyFavoritesView(
+                title: "No Favorite Prompts",
+                message: "Tap the heart on a prompt to keep it close at hand.",
+                systemImage: "heart"
+            )
+        } else {
+            List {
+                Section("\(model.favoritePrompts.count) saved items") {
+                    ForEach(model.favoritePrompts) { prompt in
+                        NavigationLink {
+                            PromptDetailView(model: PromptDetailModel(prompt: prompt))
+                        } label: {
+                            PromptRowView(prompt: prompt) {
+                                model.onFavorite(prompt)
+                            }
+                            .contextMenu {
+                                Button("Copy", systemImage: "doc.on.doc") { model.onCopy(prompt) }
+                                OpenInDefaultLLMButton(
+                                    prompt: prompt.prompt,
+                                    onNeedsBlanks: { model.route = .customizingPrompt(prompt) }
+                                ) {
+                                    PromptUsage.record(promptID: prompt.id)
+                                }
+                                Button("Edit", systemImage: "pencil") { model.onEdit(prompt) }
+                                Button("Duplicate", systemImage: "plus.square.on.square") { model.onDuplicate(prompt) }
+                                Button("Unfavorite", systemImage: "heart.slash") { model.onFavorite(prompt) }
+                                Button("Delete", systemImage: "trash", role: .destructive) { model.onDelete(prompt) }
+                            }
+                        }
+                        .listRowInsets(rowInsets)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .promptSwipeActions(
+                            isFavorite: prompt.isFavorite,
+                            onFavorite: { model.onFavorite(prompt) },
+                            onCopy: { model.onCopy(prompt) },
+                            onDelete: { model.onDelete(prompt) }
+                        )
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
+            .scrollContentBackground(.hidden)
+        }
+    }
+
+    @ViewBuilder
+    private var favoriteVibePrompts: some View {
+        if model.favoriteVibePrompts.isEmpty {
+            EmptyFavoritesView(
+                title: "No Favorite Vibe Prompts",
+                message: "Tap the heart on a vibe prompt to save your ideas here.",
+                systemImage: "sparkles"
+            )
+        } else {
+            List {
+                Section("\(model.favoriteVibePrompts.count) saved items") {
+                    ForEach(model.favoriteVibePrompts) { vibePrompt in
+                        NavigationLink {
+                            VibePromptDetailView(model: .init(vibePrompt: vibePrompt))
+                        } label: {
+                            VibePromptRowView(vibePrompt: vibePrompt) {
+                                model.onFavorite(vibePrompt)
+                            }
+                            .contextMenu {
+                                Button("Copy", systemImage: "doc.on.doc") { model.onCopy(vibePrompt) }
+                                OpenInDefaultLLMButton(
+                                    prompt: vibePrompt.prompt,
+                                    onNeedsBlanks: { model.route = .customizingVibePrompt(vibePrompt) }
+                                ) {
+                                    VibePromptUsage.record(vibePromptID: vibePrompt.id)
+                                }
+                                Button("Edit", systemImage: "pencil") { model.onEdit(vibePrompt) }
+                                Button("Duplicate", systemImage: "plus.square.on.square") { model.onDuplicate(vibePrompt) }
+                                Button("Unfavorite", systemImage: "heart.slash") { model.onFavorite(vibePrompt) }
+                                Button("Delete", systemImage: "trash", role: .destructive) { model.onDelete(vibePrompt) }
+                            }
+                        }
+                        .listRowInsets(rowInsets)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .promptSwipeActions(
+                            isFavorite: vibePrompt.isFavorite,
+                            onFavorite: { model.onFavorite(vibePrompt) },
+                            onCopy: { model.onCopy(vibePrompt) },
+                            onDelete: { model.onDelete(vibePrompt) }
+                        )
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
+            .scrollContentBackground(.hidden)
+        }
     }
 }
 
@@ -335,35 +334,21 @@ struct EmptyFavoritesView: View {
     let systemImage: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Image(systemName: systemImage)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 58, height: 58)
-                .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 19))
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("YOUR IDEAS, READY WHEN YOU ARE")
-                    .font(.caption2.weight(.bold))
-                    .tracking(1.2)
-                    .foregroundStyle(AIStudioPalette.cyan)
-                Text(title)
-                    .font(.system(.title2, design: .rounded, weight: .bold))
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            ContentUnavailableView {
+                Label {
+                    Text(title)
+                } icon: {
+                    Image(systemName: systemImage)
+                        .foregroundStyle(.tint)
+                }
+            } description: {
                 Text(message)
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.94))
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 24)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.heroGradient, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .padding(.horizontal, 20)
-        .padding(.top, 18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .accessibilityElement(children: .combine)
+        .scrollBounceBehavior(.basedOnSize)
     }
 }

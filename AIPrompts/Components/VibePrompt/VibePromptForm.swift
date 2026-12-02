@@ -79,27 +79,27 @@ struct VibePromptFormView: View {
     @AppStorage("showContextEngineeringTips") private var showContextEngineeringTips: Bool = true
     @State private var showAnalyzerFeedback: Bool = false
     @State private var analyzerIssues: [PromptIssue] = []
+    @ScaledMetric(relativeTo: .body) private var editorHeight: CGFloat = 144
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    introduction
-                    appDetailsCard
+                VStack(alignment: .leading, spacing: 12) {
                     promptCard
-
                     if showAnalyzerFeedback {
                         analyzerFeedbackCard
                     }
+
+                    appDetailsCard
                     if showContextEngineeringTips {
                         contextTipsCard
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 16)
-                .padding(.bottom, 32)
+                .frame(maxWidth: 680, alignment: .leading)
+                .padding(16)
+                .frame(maxWidth: .infinity)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(AIStudioPalette.canvas.ignoresSafeArea())
             .navigationTitle(
                 model.isEdit ?
@@ -108,13 +108,13 @@ struct VibePromptFormView: View {
             )
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
                         Haptics.shared.vibrateIfEnabled()
                         dismiss()
                     }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         Haptics.shared.vibrateIfEnabled()
                         model.onTapSave()
@@ -128,108 +128,73 @@ struct VibePromptFormView: View {
         }
     }
 
-    private var introduction: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: "curlybraces")
-                .font(.title2)
-                .foregroundStyle(AIStudioPalette.cyan)
-                .frame(width: 48, height: 48)
-                .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Group {
-                    if model.isEdit {
-                        Text("Refine your build")
-                    } else {
-                        Text("Create a vibe prompt")
-                    }
-                }
-                .font(.caption.bold())
-                .textCase(.uppercase)
-                .tracking(1)
-                .foregroundStyle(AIStudioPalette.cyan)
-                Text("Define the app, then describe what to build.")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.heroGradient, in: RoundedRectangle(cornerRadius: 24))
-    }
-
     private var appDetailsCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 14) {
             Label("App Details", systemImage: "square.stack.3d.up")
                 .font(.headline)
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("App Name")
-                    .font(.subheadline.bold())
-                TextField("Name your app", text: $model.prompt.app)
-                    .font(.body)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(AIStudioPalette.border))
-                    .accessibilityLabel("App Name")
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("Contributor (optional)")
                     .font(.subheadline.bold())
                 TextField("GitHub username", text: $model.prompt.contributor)
                     .font(.body)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(AIStudioPalette.border))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: AppCornerRadius.button))
+                    .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.button).strokeBorder(AIStudioPalette.border))
                     .accessibilityLabel("Contributor")
                 Text("Your GitHub username links to your profile (for example, banghuazhao).")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("Tech Stack (optional)")
                     .font(.subheadline.bold())
                 TextField("Swift, SwiftUI, iOS", text: $model.prompt.techstack)
                     .font(.body)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(AIStudioPalette.border))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: AppCornerRadius.button))
+                    .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.button).strokeBorder(AIStudioPalette.border))
                     .accessibilityLabel("Tech Stack")
                 Text("Separate technologies with commas, for example Swift, SwiftUI, iOS.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(AIStudioPalette.border))
+        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: AppCornerRadius.card))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.card).strokeBorder(AIStudioPalette.border))
     }
 
     private var promptCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Label("Prompt", systemImage: "text.quote")
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("App Name")
+                    .font(.subheadline.bold())
+                TextField("Name your app", text: $model.prompt.app)
+                    .font(.body)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: AppCornerRadius.button))
+                    .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.button).strokeBorder(AIStudioPalette.border))
+                    .accessibilityLabel("App Name")
+            }
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("Prompt Text")
                     .font(.subheadline.bold())
                 TextEditor(text: $model.prompt.prompt)
                     .font(.body)
                     .scrollContentBackground(.hidden)
-                    .frame(minHeight: 260)
+                    .frame(minHeight: editorHeight)
                     .padding(10)
-                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(AIStudioPalette.border))
+                    .background(AIStudioPalette.canvas, in: RoundedRectangle(cornerRadius: AppCornerRadius.button))
+                    .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.button).strokeBorder(AIStudioPalette.border))
                     .accessibilityLabel("Prompt Text")
                 Label("Tip: wrap words in {{double braces}} (e.g. {{topic}}) to make fill-in-the-blank variables.", systemImage: "lightbulb")
                     .font(.footnote)
@@ -254,18 +219,18 @@ struct VibePromptFormView: View {
                 } label: {
                     Label("Check Prompt", systemImage: "checklist")
                         .font(.subheadline.bold())
-                        .foregroundStyle(AIStudioPalette.violet)
+                        .foregroundStyle(AIStudioPalette.accentInk)
                         .frame(minHeight: 44)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 12)
                         .background(AIStudioPalette.violet.opacity(0.10), in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(AIStudioPalette.border))
+        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: AppCornerRadius.card))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.card).strokeBorder(AIStudioPalette.border))
     }
 
     private var analyzerFeedbackCard: some View {
@@ -299,10 +264,10 @@ struct VibePromptFormView: View {
                 }
             }
         }
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(AIStudioPalette.border))
+        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: AppCornerRadius.card))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.card).strokeBorder(AIStudioPalette.border))
     }
 
     private var contextTipsCard: some View {
@@ -328,9 +293,9 @@ struct VibePromptFormView: View {
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.violet.opacity(0.08), in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(AIStudioPalette.border))
+        .background(AIStudioPalette.violet.opacity(0.08), in: RoundedRectangle(cornerRadius: AppCornerRadius.card))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.card).strokeBorder(AIStudioPalette.border))
     }
 }

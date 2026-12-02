@@ -160,17 +160,15 @@ class VibePromptListModel {
     var filteredVibePrompts: [VibePrompt] {
         var new = vibePrompts
         if !selectedTechStacks.isEmpty {
+            let selected = Set(selectedTechStacks.map { $0.lowercased() })
             new = new.filter { prompt in
-                let techs = Set(prompt.techstackArray.map { $0.lowercased() })
-                return selectedTechStacks.allSatisfy { token in
-                    techs.contains(token.lowercased())
-                }
+                selected.isSubset(of: prompt.techstackArray.map { $0.lowercased() })
             }
         }
         // Sort
         switch sortOption {
         case .modifiedDate:
-            new = new.sorted { $0.modifiedDate > $1.modifiedDate }
+            break // The fetch is already ordered by modified date.
         case .mostUsed:
             let usageByVibePromptID = Dictionary(usages.map { ($0.vibePromptID, $0) }, uniquingKeysWith: { first, _ in first })
             new = new.sorted { lhs, rhs in

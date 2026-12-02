@@ -98,221 +98,101 @@ struct PromptDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                hero
-                promptCard
-
-                let template = model.template
-                if template.hasVariables {
-                    PromptCustomizeCard(variableCount: template.variables.count) {
-                        model.onCustomize()
-                    }
-                }
-
-                if OnDeviceAI.isSupported {
-                    RunOnDeviceCard {
-                        model.onRunOnDevice()
-                    }
-                }
-
-                if "\(model.prompt.act) \(model.prompt.prompt)".looksLikeImagePrompt {
-                    CreateImageButton(text: model.prompt.prompt, title: model.prompt.act) {
-                        ImagePlaygroundCardLabel()
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                LLMQuickLaunchSection(prompt: model.prompt.prompt, onLaunch: model.recordUse, onNeedsBlanks: model.onCustomize)
+        detailContent
+            .toolbar { detailActions }
+            .sheet(isPresented: Binding($model.route.customizing)) {
+                PromptCustomizeView(title: model.prompt.act, prompt: model.prompt.prompt, onUse: model.recordUse)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .padding(.bottom, 32)
-        }
-        .background {
-            ZStack {
-                AIStudioPalette.canvas
-                RadialGradient(
-                    colors: [AIStudioPalette.violet.opacity(0.12), .clear],
-                    center: .topLeading,
-                    startRadius: 12,
-                    endRadius: 480
+            .sheet(isPresented: Binding($model.route.runningOnDevice)) {
+                PromptRunSheet(title: model.prompt.act, prompt: model.template.runnablePrompt ?? model.prompt.prompt)
+            }
+            .sheet(isPresented: Binding($model.route.sharingCard)) {
+                ShareCardSheet(content: ShareCardContent(title: model.prompt.act, body: model.prompt.prompt))
+            }
+            .sheet(isPresented: Binding($model.route.editingPrompt)) {
+                PromptFormView(
+                    model: PromptFormModel(
+                        prompt: Prompt.Draft(model.prompt)
+                    ) { newPrompt in
+                        model.onUpdate(newPrompt)
+                    }
                 )
             }
-            .ignoresSafeArea()
+    }
+
+    private var detailContent: some View {
+        let prompt = model.prompt
+        let onRun: (() -> Void)? = OnDeviceAI.isSupported ? { model.onRunOnDevice() } : nil
+
+        return PromptDetailContent(
+            title: prompt.act,
+            kind: "AI Prompt",
+            symbol: "text.bubble",
+            prompt: prompt.prompt,
+            isFavorite: prompt.isFavorite,
+            isCopied: model.copiedToClipboard,
+            variableCount: model.template.variables.count,
+            onFavorite: model.onFavorite,
+            onCopy: model.onCopy,
+            onCustomize: model.onCustomize,
+            onRun: onRun,
+            onLaunch: model.recordUse
+        ) {
+            if category != nil || prompt.forDevs {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) {
+                        metadata
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        metadata
+                    }
+                }
+            }
         }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: {
+    }
+
+    @ToolbarContentBuilder
+    private var detailActions: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button("Edit Prompt", systemImage: "pencil") {
+                Haptics.shared.vibrateIfEnabled()
+                model.onEdit()
+            }
+            .labelStyle(.iconOnly)
+
+            Menu("More", systemImage: "ellipsis") {
+                ShareLink(item: "\(model.prompt.act)\n\n\(model.prompt.prompt)") {
+                    Label("Share Text", systemImage: "text.alignleft")
+                }
+                .simultaneousGesture(TapGesture().onEnded { PromptActions.share() })
+
+                Button("Share as Image", systemImage: "photo") {
+                    Haptics.shared.vibrateIfEnabled()
+                    model.route = .sharingCard
+                }
+
+                Divider()
+
+                Button("Delete Prompt", systemImage: "trash", role: .destructive) {
                     Haptics.shared.vibrateIfEnabled()
                     model.onDelete { dismiss() }
-                }) {
-                    Image(systemName: "trash")
                 }
-                .tint(.red)
-                .accessibilityLabel("Delete Prompt")
             }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Menu {
-                    ShareLink(item: "\(model.prompt.act)\n\n\(model.prompt.prompt)") {
-                        Label("Share Text", systemImage: "text.alignleft")
-                    }
-                    .simultaneousGesture(TapGesture().onEnded { PromptActions.share() })
-                    Button("Share as Image", systemImage: "photo") {
-                        Haptics.shared.vibrateIfEnabled()
-                        model.route = .sharingCard
-                    }
-                } label: {
-                    Image(systemName: "square.and.arrow.up")
-                }
-                .accessibilityLabel("Share Prompt")
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: {
-                    Haptics.shared.vibrateIfEnabled()
-                    model.onEdit()
-                }) {
-                    Image(systemName: "pencil")
-                }
-                .accessibilityLabel("Edit Prompt")
-            }
-        }
-        .sheet(isPresented: Binding($model.route.customizing)) {
-            PromptCustomizeView(title: model.prompt.act, prompt: model.prompt.prompt, onUse: model.recordUse)
-        }
-        .sheet(isPresented: Binding($model.route.runningOnDevice)) {
-            PromptRunSheet(title: model.prompt.act, prompt: model.template.runnablePrompt ?? model.prompt.prompt)
-        }
-        .sheet(isPresented: Binding($model.route.sharingCard)) {
-            ShareCardSheet(content: ShareCardContent(title: model.prompt.act, body: model.prompt.prompt))
-        }
-        .sheet(isPresented: Binding($model.route.editingPrompt)) {
-            PromptFormView(
-                model: PromptFormModel(
-                    prompt: Prompt.Draft(model.prompt)
-                ) { newPrompt in
-                    model.onUpdate(newPrompt)
-                }
-            )
+            .labelStyle(.iconOnly)
         }
     }
 
-    private var hero: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            HStack(alignment: .top) {
-                Label("AI Prompt", systemImage: "sparkles")
-                    .font(.caption.bold())
-                    .textCase(.uppercase)
-                    .tracking(1)
-                    .foregroundStyle(AIStudioPalette.cyan)
-
-                Spacer(minLength: 12)
-
-                Button(action: model.onFavorite) {
-                    Image(systemName: model.prompt.isFavorite ? "heart.fill" : "heart")
-                        .font(.title3)
-                        .foregroundStyle(.white)
-                        .frame(width: 48, height: 48)
-                        .background(.white.opacity(0.16), in: Circle())
-                        .overlay(Circle().strokeBorder(.white.opacity(0.25)))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(model.prompt.isFavorite ? "Remove from Favorites" : "Add to Favorites")
-            }
-
-            Text(model.prompt.act)
-                .font(.largeTitle.bold())
-                .foregroundStyle(.white)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if let category {
-                Label(category.displayTitle, systemImage: "square.grid.2x2.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(.white.opacity(0.16), in: Capsule())
-            }
-
-            if model.prompt.forDevs {
-                Label("For Developers", systemImage: "chevron.left.forwardslash.chevron.right")
-                    .font(.subheadline)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(.white.opacity(0.16), in: Capsule())
-            }
+    @ViewBuilder
+    private var metadata: some View {
+        if let category {
+            Label(category.displayTitle, systemImage: "square.grid.2x2")
         }
-        .padding(22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 28)
-                    .fill(AIStudioPalette.heroGradient)
 
-                Circle()
-                    .fill(AIStudioPalette.cyan.opacity(0.22))
-                    .frame(width: 160, height: 160)
-                    .blur(radius: 36)
-                    .offset(x: 55, y: -55)
-                    .accessibilityHidden(true)
-
-                Image(systemName: "sparkles")
-                    .font(.system(size: 118, weight: .ultraLight))
-                    .foregroundStyle(.white.opacity(0.10))
-                    .rotationEffect(.degrees(-16))
-                    .offset(x: 20, y: 60)
-                    .accessibilityHidden(true)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 28))
+        if model.prompt.forDevs {
+            Label("For Developers", systemImage: "chevron.left.forwardslash.chevron.right")
         }
-        .shadow(color: AIStudioPalette.violet.opacity(0.20), radius: 20, x: 0, y: 10)
-    }
-
-    private var promptCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .firstTextBaseline) {
-                Label("Prompt", systemImage: "text.alignleft")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-
-                Spacer(minLength: 12)
-
-                let stats = PromptStats(model.prompt.prompt)
-                Text("\(stats.words) words · ~\(stats.estimatedTokens) tokens")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            TranslatablePromptText(text: model.prompt.prompt)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button {
-                Haptics.shared.vibrateIfEnabled()
-                model.onCopy()
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: model.copiedToClipboard ? "checkmark" : "doc.on.doc")
-                    Text(model.copiedToClipboard ? "Copied!" : "Copy Prompt")
-                    Spacer(minLength: 8)
-                    Image(systemName: model.copiedToClipboard ? "checkmark.circle.fill" : "arrow.right")
-                }
-                .font(.headline)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .frame(minHeight: 54)
-                .background(AIStudioPalette.heroGradient, in: RoundedRectangle(cornerRadius: 16))
-            }
-            .buttonStyle(.plain)
-            .disabled(model.copiedToClipboard)
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(AIStudioPalette.border))
-        .shadow(color: AIStudioPalette.ink.opacity(0.06), radius: 18, x: 0, y: 8)
     }
 }
 

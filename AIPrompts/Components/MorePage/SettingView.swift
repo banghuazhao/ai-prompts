@@ -4,20 +4,15 @@
 //
 //  Created by Lulin Yang on 2025/7/18.
 //
-
-
-
+import Dependencies
 import SharingGRDB
 import SwiftUI
-import Dependencies
 import UniformTypeIdentifiers
 
 struct SettingView: View {
-    @AppStorage("buttonSoundEnabled") private var buttonSoundEnabled: Bool = true
     @AppStorage("vibrateEnabled") private var vibrateEnabled: Bool = true
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
     @AppStorage("showContextEngineeringTips") private var showContextEngineeringTips: Bool = true
-    @Dependency(\.themeManager) var themeManager
 
     @Dependency(\.defaultDatabase) private var database
     @ObservedObject private var consent = ConsentManager.shared
@@ -39,123 +34,46 @@ struct SettingView: View {
     private static let maxBackupFileSize = 50 * 1024 * 1024
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: AppSpacing.large) {
-                    settingsSection(title: "Feedback") {
-                        Toggle(isOn: $vibrateEnabled) {
-                            Text(String(localized: "Vibrate"))
-                                .font(AppFont.body)
-                                .foregroundColor(themeManager.current.textPrimary)
-                        }
-                        .toggleStyle(SwitchToggleStyle(tint: themeManager.current.primaryColor))
-                    }
-                    settingsSection(title: "Appearance") {
-                        Picker("Appearance", selection: $appearance) {
-                            ForEach(AppAppearance.allCases) { option in
-                                Text(option.displayName).tag(option)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .onChange(of: appearance) { _, _ in
-                            Haptics.shared.vibrateIfEnabled()
-                        }
-                    }
-                    settingsSection(title: "Prompt Creation") {
-                        Toggle(isOn: $showContextEngineeringTips) {
-                            Text(String(localized: "Show Context Engineering Tips"))
-                                .font(AppFont.body)
-                                .foregroundColor(themeManager.current.textPrimary)
-                        }
-                        .toggleStyle(SwitchToggleStyle(tint: themeManager.current.primaryColor))
-
-                        Button {
-                            Haptics.shared.vibrateIfEnabled()
-                            PromptVariableMemory.clear()
-                            backupMessage = BackupMessage(
-                                title: String(localized: "Filled-In Blanks Cleared"),
-                                message: String(localized: "Blanks will start empty until you fill them in again.")
-                            )
-                        } label: {
-                            linkRow("Forget Filled-In Blanks")
-                        }
-
-                        Text("Values you type into blanks like {{topic}} are remembered on this device to fill the same blank next time.")
-                            .font(.footnote)
-                            .foregroundColor(themeManager.current.textPrimary.opacity(0.6))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    settingsSection(title: "Quick Launch") {
-                        NavigationLink {
-                            QuickLaunchSettingsView()
-                        } label: {
-                            linkRow("Choose Assistants")
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    settingsSection(title: "Backup") {
-                        Button {
-                            Haptics.shared.vibrateIfEnabled()
-                            exportBackup()
-                        } label: {
-                            linkRow("Export Library")
-                        }
-                        .fileExporter(
-                            isPresented: $isExportingBackup,
-                            document: backupDocument,
-                            contentType: .json,
-                            defaultFilename: LibraryBackup.defaultFilename
-                        ) { result in
-                            backupDocument = nil
-                            if case let .failure(error) = result {
-                                backupMessage = BackupMessage(title: String(localized: "Export Failed"), message: error.localizedDescription)
-                            }
-                        }
-
-                        Button {
-                            Haptics.shared.vibrateIfEnabled()
-                            isImportingBackup = true
-                        } label: {
-                            linkRow("Restore from Backup")
-                        }
-                        .fileImporter(isPresented: $isImportingBackup, allowedContentTypes: [.json]) { result in
-                            switch result {
-                            case let .success(url):
-                                readBackup(at: url)
-                            case let .failure(error):
-                                backupMessage = BackupMessage(title: String(localized: "Restore Failed"), message: error.localizedDescription)
-                            }
-                        }
-
-                        Text("Save your prompts, favorites, categories and chats to a file, then restore them on any device. Restoring adds to your library and never deletes anything.")
-                            .font(.footnote)
-                            .foregroundColor(themeManager.current.textPrimary.opacity(0.6))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    settingsSection(title: "Privacy") {
-                        if consent.privacyOptionsRequired {
-                            Button {
-                                consent.presentPrivacyOptions()
-                            } label: {
-                                linkRow("Privacy Settings")
-                            }
-                        }
-                        Button {
-                            if let url = URL(string: "https://apps-bay.github.io/Apps-Bay-Website/privacy/") {
-                                openURL(url)
-                            }
-                        } label: {
-                            linkRow("Privacy Policy")
-                        }
-                    }
+        List {
+            preferences
+            promptCreation
+            Section("Quick Launch") {
+                NavigationLink {
+                    QuickLaunchSettingsView()
+                } label: {
+                    settingsLabel("Choose Assistants", icon: "bolt")
                 }
-                .padding()
             }
+            .listRowBackground(AIStudioPalette.surface)
+            backup
+            privacy
         }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(16)
+        .scrollContentBackground(.hidden)
+        .background(AIStudioPalette.canvas.ignoresSafeArea())
+        .readableContentWidth(maxWidth: 620)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .fileExporter(
+            isPresented: $isExportingBackup,
+            document: backupDocument,
+            contentType: .json,
+            defaultFilename: LibraryBackup.defaultFilename
+        ) { result in
+            backupDocument = nil
+            if case let .failure(error) = result {
+                backupMessage = BackupMessage(title: String(localized: "Export Failed"), message: error.localizedDescription)
+            }
+        }
+        .fileImporter(isPresented: $isImportingBackup, allowedContentTypes: [.json]) { result in
+            switch result {
+            case let .success(url):
+                readBackup(at: url)
+            case let .failure(error):
+                backupMessage = BackupMessage(title: String(localized: "Restore Failed"), message: error.localizedDescription)
+            }
+        }
         .alert(
             "Restore Backup?",
             isPresented: Binding(
@@ -176,7 +94,113 @@ struct SettingView: View {
         }
     }
 
+    private var preferences: some View {
+        Section {
+            Picker(selection: $appearance) {
+                ForEach(AppAppearance.allCases) { option in
+                    Text(option.displayName).tag(option)
+                }
+            } label: {
+                settingsLabel("Appearance", icon: "circle.lefthalf.filled")
+            }
+            .pickerStyle(.menu)
+            .onChange(of: appearance) { _, _ in
+                Haptics.shared.vibrateIfEnabled()
+            }
+
+            Toggle(isOn: $vibrateEnabled) {
+                settingsLabel("Vibrate", icon: "iphone.radiowaves.left.and.right")
+            }
+        }
+        .listRowBackground(AIStudioPalette.surface)
+    }
+
+    private var promptCreation: some View {
+        Section {
+            Toggle(isOn: $showContextEngineeringTips) {
+                settingsLabel("Show Context Engineering Tips", icon: "lightbulb")
+            }
+
+            Button(action: forgetFilledInBlanks) {
+                settingsLabel("Forget Filled-In Blanks", icon: "eraser")
+            }
+        } header: {
+            Text("Prompt Creation")
+        } footer: {
+            Text("Values you type into blanks like {{topic}} are remembered on this device to fill the same blank next time.")
+        }
+        .listRowBackground(AIStudioPalette.surface)
+    }
+
+    private var backup: some View {
+        Section {
+            Button(action: exportBackup) {
+                settingsLabel("Export Library", icon: "square.and.arrow.up")
+            }
+
+            Button {
+                Haptics.shared.vibrateIfEnabled()
+                isImportingBackup = true
+            } label: {
+                settingsLabel("Restore from Backup", icon: "square.and.arrow.down")
+            }
+        } header: {
+            Text("Backup")
+        } footer: {
+            Text("Save your prompts, favorites, categories and chats to a file, then restore them on any device. Restoring adds to your library and never deletes anything.")
+        }
+        .listRowBackground(AIStudioPalette.surface)
+    }
+
+    private var privacy: some View {
+        Section("Privacy") {
+            if consent.privacyOptionsRequired {
+                Button {
+                    consent.presentPrivacyOptions()
+                } label: {
+                    settingsLabel("Privacy Settings", icon: "hand.raised")
+                }
+            }
+
+            Button {
+                if let url = URL(string: "https://apps-bay.github.io/Apps-Bay-Website/privacy/") {
+                    openURL(url)
+                }
+            } label: {
+                HStack {
+                    settingsLabel("Privacy Policy", icon: "lock.shield")
+                    Spacer(minLength: 4)
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .listRowBackground(AIStudioPalette.surface)
+    }
+
+    private func settingsLabel(_ title: LocalizedStringKey, icon: String) -> some View {
+        Label {
+            Text(title)
+                .foregroundStyle(.primary)
+        } icon: {
+            Image(systemName: icon)
+                .foregroundStyle(AIStudioPalette.accentInk)
+        }
+    }
+
+    private func forgetFilledInBlanks() {
+        Haptics.shared.vibrateIfEnabled()
+        PromptVariableMemory.clear()
+        backupMessage = BackupMessage(
+            title: String(localized: "Filled-In Blanks Cleared"),
+            message: String(localized: "Blanks will start empty until you fill them in again.")
+        )
+    }
+
     private func exportBackup() {
+        Haptics.shared.vibrateIfEnabled()
         do {
             let data = try LibraryBackup.make(database: database).encoded()
             backupDocument = LibraryBackupDocument(data: data)
@@ -215,31 +239,6 @@ struct SettingView: View {
             }
         } catch {
             backupMessage = BackupMessage(title: String(localized: "Restore Failed"), message: error.localizedDescription)
-        }
-    }
-
-    private func linkRow(_ title: LocalizedStringKey) -> some View {
-        HStack {
-            Text(title)
-                .font(AppFont.body)
-                .foregroundColor(themeManager.current.textPrimary)
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.footnote)
-                .foregroundColor(themeManager.current.textPrimary.opacity(0.5))
-        }
-        .contentShape(Rectangle())
-    }
-
-    private func settingsSection<Content: View>(title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: AppSpacing.small) {
-            Text(title)
-                .appSectionHeader(theme: themeManager.current)
-            VStack(spacing: AppSpacing.small) {
-                content()
-            }
-            .padding()
-            .glassCard(cornerRadius: AppCornerRadius.card, fallback: themeManager.current.card)
         }
     }
 }

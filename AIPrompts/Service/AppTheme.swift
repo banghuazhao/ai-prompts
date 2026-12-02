@@ -93,6 +93,14 @@ enum ThemeColor: String, CaseIterable {
 enum AIStudioPalette {
     static let ink = Color(red: 0.075, green: 0.080, blue: 0.19)
     static let violet = Color(red: 0.40, green: 0.31, blue: 0.89)
+    static let accentInk = Color.adaptive(
+        light: UIColor(red: 0.40, green: 0.31, blue: 0.89, alpha: 1),
+        dark: UIColor(red: 0.72, green: 0.66, blue: 1.00, alpha: 1)
+    )
+    static let secondaryInk = Color.adaptive(
+        light: UIColor(red: 0.34, green: 0.32, blue: 0.40, alpha: 1),
+        dark: UIColor(red: 0.76, green: 0.75, blue: 0.82, alpha: 1)
+    )
     static let cyan = Color(red: 0.39, green: 0.88, blue: 0.96)
     static let pink = Color(red: 0.96, green: 0.51, blue: 0.77)
     static let canvas = Color("StudioCanvas")

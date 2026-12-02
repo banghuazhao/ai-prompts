@@ -22,41 +22,19 @@ class MeViewModel: HashableObject {
     @Shared(.appStorage("userAvatar")) var userAvatar: String = "😀"
 
     @ObservationIgnored
-    @Dependency(\.themeManager) var themeManager
-
-    @ObservationIgnored
-    @Dependency(\.appRatingService) var appRatingService
-
-    @ObservationIgnored
     @Dependency(\.purchaseManager) var purchaseManager
 
     @ObservationIgnored
-    @FetchAll(Prompt.all) var allPrompts
+    @FetchOne(Prompt.count()) var promptsCount = 0
 
     @ObservationIgnored
-    @FetchAll(VibePrompt.all) var allVibePrompts
+    @FetchOne(VibePrompt.count()) var vibePromptsCount = 0
 
     var showPurchaseSheet = false
     var showEmojiPicker = false
 
-    var promptsCount: String {
-        "\(allPrompts.count)"
-    }
-
-    var vibePromptsCount: String {
-        "\(allVibePrompts.count)"
-    }
-
     var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-    }
-
-    var appName: String {
-        Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "Unknown"
-    }
-
-    var appBuild: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "no app build version"
     }
 
     func onTapRateUs(openURL: OpenURLAction) {
@@ -96,26 +74,22 @@ class MeViewModel: HashableObject {
 struct MoreView: View {
     @State private var model = MeViewModel()
     @Environment(\.openURL) private var openURL
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var gridColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
-    }
+    @FocusState private var isNameFocused: Bool
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(spacing: 28) {
-                        meSection
-                        moreFeatureView
-                        othersView
-                        appInfo
-                    }
-                    .padding(.vertical, 16)
+            ScrollView {
+                VStack(spacing: 20) {
+                    meSection
+                    moreFeatureView
+                    othersView
+                    appInfo
                 }
-                .scrollDismissesKeyboard(.immediately)
+                .padding(16)
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(AIStudioPalette.canvas.ignoresSafeArea())
             .navigationTitle("More")
             .navigationBarTitleDisplayMode(.inline)
@@ -126,50 +100,64 @@ struct MoreView: View {
     }
 
     private var meSection: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .center, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
                 Button {
                     Haptics.shared.vibrateIfEnabled()
                     model.onTapEmojiPicker()
                 } label: {
                     Text(model.userAvatar)
-                        .font(.system(size: 32))
-                        .frame(width: 58, height: 58)
-                        .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 19))
-                        .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(.white.opacity(0.18), lineWidth: 1))
+                        .font(.system(size: 28))
+                        .frame(width: 48, height: 48)
+                        .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Choose your avatar")
+                .accessibilityValue(model.userAvatar)
                 .sheet(isPresented: $model.showEmojiPicker) {
                     EmojiPickerView(selectedEmoji: Binding(model.$userAvatar), title: String(localized: "Choose your avatar"))
                         .presentationDetents([.medium])
                         .presentationDragIndicator(.visible)
                 }
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("YOUR SPACE")
-                        .font(.caption2.weight(.bold))
-                        .tracking(1.4)
-                        .foregroundStyle(AIStudioPalette.cyan)
-                    TextField(
-                        "Your Name",
-                        text: Binding(model.$userName),
-                        prompt: Text("Your Name").foregroundColor(.white.opacity(0.9))
-                    )
-                    .font(.system(.title3, design: .rounded, weight: .bold))
-                    .foregroundStyle(.white)
-                    .tint(.white)
-                    .textInputAutocapitalization(.words)
-                    .submitLabel(.done)
-                    .accessibilityLabel("Your Name")
+                TextField(
+                    "Your Name",
+                    text: Binding(model.$userName),
+                    prompt: Text("Your Name").foregroundStyle(.white.opacity(0.9))
+                )
+                .font(.system(.title3, design: .rounded, weight: .bold))
+                .foregroundStyle(.white)
+                .tint(.white)
+                .textInputAutocapitalization(.words)
+                .submitLabel(.done)
+                .focused($isNameFocused)
+                .accessibilityLabel("Your Name")
+
+                Button {
+                    isNameFocused = true
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
                 }
-                Spacer(minLength: 0)
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
             }
 
-            HStack(spacing: 12) {
-                collectionStat(value: model.promptsCount, title: "Prompts")
-                collectionStat(value: model.vibePromptsCount, title: "Vibe prompts")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    collectionStats
+                }
+                .fixedSize(horizontal: true, vertical: false)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    collectionStats
+                }
             }
+            .font(.subheadline.weight(.medium).monospacedDigit())
+            .foregroundStyle(.white.opacity(0.9))
 
             // Premium removes ads, and the Mac app has none, so Mac doesn't offer the upgrade.
             if !model.isPremiumUser, AdManager.isSupported {
@@ -178,141 +166,133 @@ struct MoreView: View {
                     model.onTapPurchase()
                 } label: {
                     Label("Upgrade to Premium", systemImage: "sparkles")
-                        .font(.subheadline.weight(.bold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AIStudioPalette.ink)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(.white, in: Capsule())
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
             } else if model.isPremiumUser {
                 Label("Welcome, Premium user!", systemImage: "crown.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
-                    .background(.white.opacity(0.15), in: Capsule())
             }
         }
-        .padding(22)
-        .background(AIStudioPalette.heroGradient, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .padding(.horizontal, 16)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AIStudioPalette.heroGradient, in: RoundedRectangle(cornerRadius: 22))
     }
 
-    private func collectionStat(value: String, title: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(value)
-                .font(.system(.title3, design: .rounded, weight: .bold))
-                .foregroundStyle(.white)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.9))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 17))
-        .accessibilityElement(children: .combine)
+    @ViewBuilder
+    private var collectionStats: some View {
+        Text("Prompts (\(model.promptsCount))")
+        Text("Vibe Prompts (\(model.vibePromptsCount))")
     }
 
     private var moreFeatureView: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Explore", subtitle: "Tools for better prompts")
-            LazyVGrid(columns: gridColumns, spacing: 12) {
-                NavigationLink(destination: SettingView()) {
-                    moreItem(icon: "gearshape", title: String(localized: "Settings"))
-                }
-                .buttonStyle(.plain)
-                NavigationLink(destination: ContextEngineeringInfoView()) {
-                    moreItem(icon: "brain.head.profile", title: String(localized: "Context Engineering"))
-                }
-                .buttonStyle(.plain)
-                NavigationLink(destination: PromptEngineeringBestPracticesView()) {
-                    moreItem(icon: "lightbulb", title: String(localized: "Prompt Engineering"))
-                }
-                .buttonStyle(.plain)
+        actionGroup("Explore") {
+            NavigationLink(destination: SettingView()) {
+                moreItem("Settings", icon: "gearshape")
+            }
+            rowDivider
+            NavigationLink(destination: ContextEngineeringInfoView()) {
+                moreItem("Context Engineering", icon: "brain.head.profile")
+            }
+            rowDivider
+            NavigationLink(destination: PromptEngineeringBestPracticesView()) {
+                moreItem("Prompt Engineering", icon: "lightbulb")
             }
         }
-        .padding(.horizontal, 16)
     }
 
     private var othersView: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Connect", subtitle: "Share and support")
-            LazyVGrid(columns: gridColumns, spacing: 12) {
-                NavigationLink(destination: MoreAppsView()) {
-                    moreItem(icon: "square.grid.2x2", title: String(localized: "More Apps"))
-                }
-                .buttonStyle(.plain)
-                Button {
-                    model.onTapRateUs(openURL: openURL)
-                } label: {
-                    moreItem(icon: "star", title: String(localized: "Rate Us"))
-                }
-                .buttonStyle(.plain)
-                Button {
-                    model.onTapFeedback(openURL: openURL)
-                } label: {
-                    moreItem(icon: "envelope", title: String(localized: "Feedback"))
-                }
-                .buttonStyle(.plain)
-                if let appURL = model.onTapShareApp() {
-                    ShareLink(item: appURL) {
-                        moreItem(icon: "square.and.arrow.up", title: String(localized: "Share App"))
-                    }
-                    .buttonStyle(.plain)
+        actionGroup("Connect") {
+            NavigationLink(destination: MoreAppsView()) {
+                moreItem("More Apps", icon: "square.grid.2x2")
+            }
+            rowDivider
+            Button {
+                model.onTapRateUs(openURL: openURL)
+            } label: {
+                moreItem("Rate Us", icon: "star", trailingIcon: "arrow.up.right")
+            }
+            rowDivider
+            Button {
+                model.onTapFeedback(openURL: openURL)
+            } label: {
+                moreItem("Feedback", icon: "envelope", trailingIcon: "arrow.up.right")
+            }
+            if let appURL = model.onTapShareApp() {
+                rowDivider
+                ShareLink(item: appURL) {
+                    moreItem("Share App", icon: "square.and.arrow.up", trailingIcon: nil)
                 }
             }
         }
-        .padding(.horizontal, 16)
     }
 
-    private func sectionHeading(_ title: LocalizedStringKey, subtitle: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+    private func actionGroup<Content: View>(
+        _ title: LocalizedStringKey,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(.title3, design: .rounded, weight: .bold))
-            Text(subtitle)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.system(.headline, design: .rounded))
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0, content: content)
+                .buttonStyle(.plain)
+                .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 16))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(AIStudioPalette.border)
+                        .allowsHitTesting(false)
+                }
         }
     }
 
-    private func moreItem(icon: String, title: String) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private var rowDivider: some View {
+        Divider()
+            .padding(.leading, 54)
+    }
+
+    private func moreItem(_ title: LocalizedStringKey, icon: String, trailingIcon: String? = "chevron.forward") -> some View {
+        HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(model.themeManager.current.primaryColor)
-                .frame(width: 46, height: 46)
-                .background(model.themeManager.current.primaryColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 15))
+                .font(.body.weight(.medium))
+                .foregroundStyle(AIStudioPalette.accentInk)
+                .frame(minWidth: 28)
                 .accessibilityHidden(true)
             Text(title)
-                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            if let trailingIcon {
+                Image(systemName: trailingIcon)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
-        .padding(16)
-        .background(AIStudioPalette.surface, in: RoundedRectangle(cornerRadius: 21, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 21, style: .continuous).strokeBorder(AIStudioPalette.border, lineWidth: 1))
-        .contentShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .frame(minHeight: 48)
+        .contentShape(.rect)
     }
 
     private var appInfo: some View {
-        VStack(spacing: 3) {
-            Text("AI Prompts  ·  AI Prompt Directory")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Button {
-                model.onTapCheckForUpdates(openURL: openURL)
-            } label: {
-                Text("Version \(model.appVersion) · Check for Updates")
-                    .font(.footnote)
-                    .foregroundStyle(model.themeManager.current.primaryColor)
-                    .frame(minHeight: 44)
-            }
-            .buttonStyle(.plain)
+        Button {
+            model.onTapCheckForUpdates(openURL: openURL)
+        } label: {
+            Text("Version \(model.appVersion) · Check for Updates")
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(AIStudioPalette.accentInk)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16)
+        .buttonStyle(.plain)
     }
 }
 
