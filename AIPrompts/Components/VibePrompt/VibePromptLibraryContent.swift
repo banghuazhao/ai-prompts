@@ -98,6 +98,9 @@ struct VibePromptLibraryContent: View {
         }
         .navigationTitle("Vibe Prompts")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: FavoritesViewModel.Collection.self) { collection in
+            FavoritesView(initialCollection: collection)
+        }
         .toolbar { VibePromptListToolbar(model: model) }
     }
 }

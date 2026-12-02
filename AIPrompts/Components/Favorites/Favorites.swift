@@ -11,7 +11,11 @@ class FavoritesViewModel {
         case chats
     }
 
-    var selectedCollection: Collection = .prompts
+    var selectedCollection: Collection
+
+    init(selectedCollection: Collection) {
+        self.selectedCollection = selectedCollection
+    }
 
     @ObservationIgnored
     @FetchAll(
@@ -128,75 +132,78 @@ class FavoritesViewModel {
 }
 
 struct FavoritesView: View {
-    @State private var model = FavoritesViewModel()
+    @State private var model: FavoritesViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    init(initialCollection: FavoritesViewModel.Collection = .prompts) {
+        _model = State(initialValue: FavoritesViewModel(selectedCollection: initialCollection))
+    }
+
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 0) {
-                collectionPicker
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
+        VStack(alignment: .leading, spacing: 0) {
+            collectionPicker
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
 
-                switch model.selectedCollection {
-                case .prompts: favoritePrompts
-                case .vibePrompts: favoriteVibePrompts
-                case .chats: AIChatHistoryList(chats: model.aiChats)
-                }
+            switch model.selectedCollection {
+            case .prompts: favoritePrompts
+            case .vibePrompts: favoriteVibePrompts
+            case .chats: AIChatHistoryList(chats: model.aiChats)
+            }
 
-                if AdManager.isSupported && !model.purchaseManager.isPremiumUserPurchased {
-                    BannerView()
-                        .frame(height: 50)
-                        .padding(.bottom, 16)
+            if AdManager.isSupported && !model.purchaseManager.isPremiumUserPurchased {
+                BannerView()
+                    .frame(height: 50)
+                    .padding(.bottom, 16)
+            }
+        }
+        .readableFrameWidth()
+        .background(AIStudioPalette.canvas.ignoresSafeArea())
+        .navigationTitle("Favorites")
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: model.showsAIChats) { _, showsAIChats in
+            if !showsAIChats && model.selectedCollection == .chats {
+                model.selectedCollection = .prompts
+            }
+        }
+        // Prompt sheets/alerts
+        .sheet(item: $model.route.customizingPrompt, id: \.self) { prompt in
+            PromptCustomizeView(title: prompt.act, prompt: prompt.prompt) {
+                PromptUsage.record(promptID: prompt.id)
+            }
+        }
+        .sheet(item: $model.route.customizingVibePrompt, id: \.self) { vibePrompt in
+            PromptCustomizeView(title: vibePrompt.app, prompt: vibePrompt.prompt) {
+                VibePromptUsage.record(vibePromptID: vibePrompt.id)
+            }
+        }
+        .sheet(item: $model.route.editingPrompt, id: \.self) { prompt in
+            PromptFormView(
+                model: PromptFormModel(prompt: Prompt.Draft(prompt)) { _ in
+                    model.route = nil
                 }
-            }
-            .readableFrameWidth()
-            .background(AIStudioPalette.canvas.ignoresSafeArea())
-            .navigationTitle("Favorites")
-            .onChange(of: model.showsAIChats) { _, showsAIChats in
-                if !showsAIChats && model.selectedCollection == .chats {
-                    model.selectedCollection = .prompts
+            )
+        }
+        .sheet(item: $model.route.editingVibePrompt, id: \.self) { vibePrompt in
+            VibePromptFormView(
+                model: VibePromptFormModel(prompt: VibePrompt.Draft(vibePrompt)) { _ in
+                    model.route = nil
                 }
-            }
-            // Prompt sheets/alerts
-            .sheet(item: $model.route.customizingPrompt, id: \.self) { prompt in
-                PromptCustomizeView(title: prompt.act, prompt: prompt.prompt) {
-                    PromptUsage.record(promptID: prompt.id)
+            )
+        }
+        .sheet(item: $model.route.duplicatingPrompt, id: \.self) { draft in
+            PromptFormView(
+                model: PromptFormModel(prompt: draft) { _ in
+                    model.route = nil
                 }
-            }
-            .sheet(item: $model.route.customizingVibePrompt, id: \.self) { vibePrompt in
-                PromptCustomizeView(title: vibePrompt.app, prompt: vibePrompt.prompt) {
-                    VibePromptUsage.record(vibePromptID: vibePrompt.id)
+            )
+        }
+        .sheet(item: $model.route.duplicatingVibePrompt, id: \.self) { draft in
+            VibePromptFormView(
+                model: VibePromptFormModel(prompt: draft) { _ in
+                    model.route = nil
                 }
-            }
-            .sheet(item: $model.route.editingPrompt, id: \.self) { prompt in
-                PromptFormView(
-                    model: PromptFormModel(prompt: Prompt.Draft(prompt)) { _ in
-                        model.route = nil
-                    }
-                )
-            }
-            .sheet(item: $model.route.editingVibePrompt, id: \.self) { vibePrompt in
-                VibePromptFormView(
-                    model: VibePromptFormModel(prompt: VibePrompt.Draft(vibePrompt)) { _ in
-                        model.route = nil
-                    }
-                )
-            }
-            .sheet(item: $model.route.duplicatingPrompt, id: \.self) { draft in
-                PromptFormView(
-                    model: PromptFormModel(prompt: draft) { _ in
-                        model.route = nil
-                    }
-                )
-            }
-            .sheet(item: $model.route.duplicatingVibePrompt, id: \.self) { draft in
-                VibePromptFormView(
-                    model: VibePromptFormModel(prompt: draft) { _ in
-                        model.route = nil
-                    }
-                )
-            }
+            )
         }
     }
 

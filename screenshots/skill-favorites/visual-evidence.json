@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "uizze.visual-evidence.v1",
+  "scope": "Favoriting a skill and opening the local Saved collection",
+  "platform": "ios",
+  "comparison": "existing-system",
+  "sources": [
+    {
+      "path": "../../AIPrompts/Components/Skills/SkillDetailView.swift",
+      "sha256": "08c5e5d4e95f2c54f3badf2debabbd08d35d00e16e690472e0b5530165ebd952"
+    },
+    {
+      "path": "../../AIPrompts/Components/Skills/SkillDirectoryRow.swift",
+      "sha256": "346240b5c324d5288dcfaab0bb87eebc1a180c9c058de139a96a6fbd551954ed"
+    },
+    {
+      "path": "../../AIPrompts/Components/Skills/SkillsDirectoryView.swift",
+      "sha256": "cd7504938c5169e7ed86f11b2324e826c181f7565ec41a8dd81e0ac97c7fea01"
+    },
+    {
+      "path": "../../AIPrompts/Model/SavedCatalogSkill.swift",
+      "sha256": "231147adc66cdda4e86b00d84637ce1dc4a8953ba7b53a3cfcac2e62d987fd2d"
+    },
+    {
+      "path": "../../AIPrompts/Localizable.xcstrings",
+      "sha256": "3bc0abc97274ccfb37360f92839077145fdbb175f1f6825bacfcae66570b1fd8"
+    }
+  ],
+  "requiredChecks": [
+    {
+      "id": "favorites-after-relaunch",
+      "kind": "interaction"
+    }
+  ],
+  "checks": [
+    {
+      "id": "favorites-after-relaunch",
+      "status": "pass",
+      "state": "Favorited skill detail and Saved list after relaunch",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "appearance": "light",
+        "textSize": "large",
+        "configuration": "Debug"
+      },
+      "steps": [
+        "Open find-skills from All Time and tap its heart.",
+        "Relaunch the app, open the Skills tab and select Saved.",
+        "Verify that find-skills is still present with the saved indicator.",
+        "Unfavorite the skill from its detail, then return to Saved."
+      ],
+      "observed": "The heart fills when selected and the row survives a cold relaunch. Removing it keeps the detail open and returning to Saved shows the empty state.",
+      "artifacts": [
+        {
+          "path": "01-saved-skills.png",
+          "kind": "image",
+          "sha256": "20000a39719e33ae50f47b9c24f8ea8832bf68bde0a6e1108de71e1ae409961f"
+        },
+        {
+          "path": "02-saved-skill-detail.png",
+          "kind": "image",
+          "sha256": "7441d5ce6209e1283030407d182bc009ada11a69297fd1cfad5ee7acee2bbe79"
+        }
+      ]
+    }
+  ],
+  "unresolved": []
+}

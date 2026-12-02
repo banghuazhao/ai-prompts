@@ -27,6 +27,15 @@ struct VibePromptListToolbar: ToolbarContent {
             .help("Sort vibe prompts")
         }
 
+        ToolbarItem(placement: .navigationBarLeading) {
+            NavigationLink(value: FavoritesViewModel.Collection.vibePrompts) {
+                Label("Favorites", systemImage: "heart")
+                    .labelStyle(.iconOnly)
+            }
+            .accessibilityLabel("Favorites")
+            .help("Favorites")
+        }
+
         ToolbarItem(placement: .navigationBarTrailing) {
             Menu {
                 Button("Generate Prompt Idea", systemImage: "sparkles") {

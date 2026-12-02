@@ -12,14 +12,22 @@ enum ScreenshotLaunchConfiguration {
     }
 
     static var initialTab: Int {
-        guard isEnabled else { return 0 }
-        switch ProcessInfo.processInfo.environment["APP_STORE_SCREENSHOT_TAB"] {
+        switch requestedScreen {
         case "vibe": return 1
-        case "favorites": return 2
+        case "skills": return 2
         case "more": return 3
-        case "search": return 4
+        case "search":
+            if #available(iOS 26.0, *) { return 4 }
+            return 0
         default: return 0
         }
+    }
+
+    static var opensFavorites: Bool { requestedScreen == "favorites" }
+
+    private static var requestedScreen: String? {
+        guard isEnabled else { return nil }
+        return ProcessInfo.processInfo.environment["APP_STORE_SCREENSHOT_TAB"]
     }
 
     static var initialSearchQuery: String {

@@ -1,0 +1,342 @@
+{
+  "schemaVersion": "uizze.visual-evidence.v1",
+  "platform": "ios",
+  "scope": "Live Skills.sh directory, skill detail and the Favorites toolbar entry points",
+  "comparison": "existing-system",
+  "designReference": {
+    "width": 1040,
+    "height": 1513,
+    "sha256": "d16743497610d187c75231877af93314829b3f1760488580daa32f52981a631a",
+    "notes": "The mockup and native screen share the same search/filter/list structure and outer-display aspect ratio. Live data and native system chrome determine the capture content."
+  },
+  "sources": [
+    {
+      "path": "../../AIPrompts/App/ContentView.swift",
+      "sha256": "8b2f486298557b4238fd5a4194e85fce429672cb2f139fda4d6f5aa4a390b171"
+    },
+    {
+      "path": "../../AIPrompts/App/DeepLinkRouter.swift",
+      "sha256": "000b573f54ff450b30631e07e768099ffa23842123fc417bc101011f10e84489"
+    },
+    {
+      "path": "../../AIPrompts/App/ScreenshotLaunchConfiguration.swift",
+      "sha256": "79a58a2f40490807e30b7a31fd0c40c8cf57469a757351a65e13754646503861"
+    },
+    {
+      "path": "../../AIPrompts/Components/Favorites/Favorites.swift",
+      "sha256": "5b21a100462625edd16043ad1d7b53120acfa1fbcfcdc50e4dba6f3895007f74"
+    },
+    {
+      "path": "../../AIPrompts/Components/MorePage/SettingView.swift",
+      "sha256": "ddeca2a221f68c7813288165ad319eb4f4d261fb179730201fb80ad9f87fe5a3"
+    },
+    {
+      "path": "../../AIPrompts/Components/Prompts/PromptList.swift",
+      "sha256": "22521092e3886001b5c735ebcf41f900954a4790c52b4795ff24a7b1028a025a"
+    },
+    {
+      "path": "../../AIPrompts/Components/Skills/SkillDetailView.swift",
+      "sha256": "08c5e5d4e95f2c54f3badf2debabbd08d35d00e16e690472e0b5530165ebd952"
+    },
+    {
+      "path": "../../AIPrompts/Components/Skills/SkillDirectoryRow.swift",
+      "sha256": "346240b5c324d5288dcfaab0bb87eebc1a180c9c058de139a96a6fbd551954ed"
+    },
+    {
+      "path": "../../AIPrompts/Components/Skills/SkillMarkdownView.swift",
+      "sha256": "59ceec251bf7ef876fe878f85fecb3f271eec3f1921d36ac2f429eb4d0945261"
+    },
+    {
+      "path": "../../AIPrompts/Components/Skills/SkillsDirectoryView.swift",
+      "sha256": "cd7504938c5169e7ed86f11b2324e826c181f7565ec41a8dd81e0ac97c7fea01"
+    },
+    {
+      "path": "../../AIPrompts/Components/VibePrompt/VibePromptLibraryContent.swift",
+      "sha256": "881ba761cbd815902e8e5ed15f467c385adf798254e462040c1fb20bfc16d684"
+    },
+    {
+      "path": "../../AIPrompts/Components/VibePrompt/VibePromptListToolbar.swift",
+      "sha256": "fab2c0e01da99058e4bc41a75a2bbaec2ca343783fd878054c81d0532ab8e441"
+    },
+    {
+      "path": "../../AIPrompts/Localizable.xcstrings",
+      "sha256": "3bc0abc97274ccfb37360f92839077145fdbb175f1f6825bacfcae66570b1fd8"
+    },
+    {
+      "path": "../../AIPrompts/Model/CatalogSkill.swift",
+      "sha256": "efb03d41fce1037730f2189677b6eaa25ff5fd5d296f5f8663c7d887edae6499"
+    },
+    {
+      "path": "../../AIPrompts/Model/SavedCatalogSkill.swift",
+      "sha256": "231147adc66cdda4e86b00d84637ce1dc4a8953ba7b53a3cfcac2e62d987fd2d"
+    },
+    {
+      "path": "../../AIPrompts/Service/SkillsCatalogClient.swift",
+      "sha256": "5a965d0f4cbd33c2430187e1496f2040f473a2baf6206d3124cfed75f7776cd7"
+    },
+    {
+      "path": "../../AIPrompts/Service/SkillsWebsiteDocument.swift",
+      "sha256": "ca7fef574e69472cfbcedcfaccc5f64d1a050d5f81b0a26c481a6039f91076d0"
+    }
+  ],
+  "requiredChecks": [
+    {
+      "id": "rankings",
+      "kind": "interaction"
+    },
+    {
+      "id": "search",
+      "kind": "interaction"
+    },
+    {
+      "id": "detail",
+      "kind": "interaction"
+    },
+    {
+      "id": "favorites",
+      "kind": "interaction"
+    },
+    {
+      "id": "favorites-launch",
+      "kind": "interaction"
+    },
+    {
+      "id": "hosted-detail",
+      "kind": "interaction"
+    },
+    {
+      "id": "compact",
+      "kind": "visual"
+    }
+  ],
+  "checks": [
+    {
+      "id": "rankings",
+      "status": "pass",
+      "state": "Live All Time, Trending, and Hot leaderboards",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "appearance": "light",
+        "textSize": "large",
+        "locale": "en-US"
+      },
+      "observed": "Install counts are visible next to the activity bars. Trending and Hot show their respective periods, and the Saved segment remains accessible from the directory.",
+      "artifacts": [
+        {
+          "path": "01-leaderboard.png",
+          "kind": "image",
+          "sha256": "f1b7d563eaacf8ebe1c980cb5de938a5b614b9f2e11a7606714ffc15b05a5de2"
+        },
+        {
+          "path": "02-trending.png",
+          "kind": "image",
+          "sha256": "32f50ae57d34d2a6c708e5acf9c633782f8d6f5b672e431b897a60ff290a3e16"
+        },
+        {
+          "path": "03-hot.png",
+          "kind": "image",
+          "sha256": "53d16de8ca8827a8201739d47801d955224424629522bf981e6e0d998a0df4e1"
+        }
+      ],
+      "steps": [
+        "Open Skills with All Time selected.",
+        "Tap Trending and verify the last-24-hours feed.",
+        "Tap Hot and verify the current-hour feed."
+      ]
+    },
+    {
+      "id": "search",
+      "status": "pass",
+      "state": "Live results for find-skills",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "appearance": "light",
+        "textSize": "large",
+        "locale": "en-US"
+      },
+      "observed": "The query returned selectable results with source repositories and install counts. The saved capture uses the same query with the keyboard dismissed.",
+      "artifacts": [
+        {
+          "path": "09-search.png",
+          "kind": "image",
+          "sha256": "1153fb1e613121546ca7e507ce3a714e7258e5740b0e13bbc99b47ff43ae3907"
+        }
+      ],
+      "steps": [
+        "Focus Search skills and type find-skills.",
+        "Verify the Search results heading and vercel-labs/skills row."
+      ]
+    },
+    {
+      "id": "detail",
+      "status": "pass",
+      "state": "Skill detail, installation command, weekly activity, and security audit reports",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "appearance": "light",
+        "textSize": "large",
+        "locale": "en-US"
+      },
+      "observed": "The skill loaded its published summary, an expandable SKILL.md preview, weekly activity and provider audit links. The simulator clipboard matched the install command.",
+      "artifacts": [
+        {
+          "path": "04-detail.png",
+          "kind": "image",
+          "sha256": "d23d4e863caa8dc42842786e5813788189a302b30e27a770dac42fa17f0cbf1e"
+        },
+        {
+          "path": "05-audits.png",
+          "kind": "image",
+          "sha256": "aaedb9517492adcb3ba3d06bb253415bda8a45f50c6866d60aa23ec3767e7c51"
+        }
+      ],
+      "steps": [
+        "Tap the search result for vercel-labs/skills.",
+        "Wait for Summary and the Markdown expansion control.",
+        "Tap Copy Command and compare the simulator clipboard.",
+        "Scroll to Security Audits."
+      ]
+    },
+    {
+      "id": "favorites",
+      "status": "pass",
+      "state": "Favorites actions from Prompts and Vibe Prompts",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "appearance": "light",
+        "textSize": "large",
+        "locale": "en-US"
+      },
+      "observed": "Tapping either heart opens Favorites with the respective collection selected. Chats are reachable in the collection picker.",
+      "artifacts": [
+        {
+          "path": "06-prompts.png",
+          "kind": "image",
+          "sha256": "605b09e5a19cfeff282bec8daab392f3131acca986d8d98583514505a07dc4ce"
+        },
+        {
+          "path": "07-vibe-favorites.png",
+          "kind": "image",
+          "sha256": "110280d5ad4e23df53047c7288aeb03a420a7b060a76347486f51c1fb9743120"
+        }
+      ],
+      "steps": [
+        "Tap the Prompts toolbar heart and check that Prompts is selected.",
+        "Open Vibe Prompts, tap its toolbar heart, and check that Vibe is selected."
+      ]
+    },
+    {
+      "id": "favorites-launch",
+      "status": "pass",
+      "state": "Favorites widget URL",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "appearance": "light",
+        "textSize": "large",
+        "locale": "en-US"
+      },
+      "observed": "The widget URL opens Favorites with the collection picker and a Done action.",
+      "artifacts": [
+        {
+          "path": "10-widget-route.png",
+          "kind": "image",
+          "sha256": "26d5dae7f25bcb4d124b925976b0f451b95b80ad14493b1b082188d2a962809e"
+        }
+      ],
+      "steps": [
+        "Open aiprompts://favorites.",
+        "Verify the Favorites title and Done action."
+      ]
+    },
+    {
+      "id": "hosted-detail",
+      "status": "pass",
+      "state": "Mintlify hosted skill detail",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone Duo outer display",
+        "os": "iOS 27.1",
+        "width": 1398,
+        "height": 2034,
+        "scale": 3,
+        "configuration": "Debug",
+        "appearance": "light",
+        "textSize": "large",
+        "locale": "en-US"
+      },
+      "observed": "The installation command points to the publisher’s /docs path and the detail makes the published SKILL.md available.",
+      "artifacts": [
+        {
+          "path": "11-hosted-skill.png",
+          "kind": "image",
+          "sha256": "60f03a1a8c3d03178c3b252c45d966da22f3dd128b12e59a424377bec5fdce38"
+        }
+      ],
+      "steps": [
+        "Search for mintlify.",
+        "Open the mintlify.com result and check its installation command and Markdown."
+      ]
+    },
+    {
+      "id": "compact",
+      "status": "pass",
+      "state": "Live Skills leaderboard in the legacy iOS tab layout",
+      "environment": {
+        "kind": "simulator",
+        "name": "iPhone SE (3rd generation)",
+        "os": "iOS 18.5",
+        "width": 750,
+        "height": 1334,
+        "scale": 2,
+        "configuration": "Debug",
+        "appearance": "light",
+        "textSize": "large",
+        "locale": "en-US"
+      },
+      "observed": "Rank, skill name, activity, and install count remain visible on the compact screen. The Skills tab and native search field fit.",
+      "artifacts": [
+        {
+          "path": "08-compact.png",
+          "kind": "image",
+          "sha256": "5944fcfd384a85662e0362fdfe68eca1923d7bd52ad007c8890de501601ae205"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "status": "pass",
+    "count": 93,
+    "runtime": "iOS 27.1"
+  },
+  "unresolved": []
+}

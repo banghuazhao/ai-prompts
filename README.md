@@ -14,12 +14,13 @@ A Swift iOS app for managing, browsing, and sharing AI prompts. Inspired by [f/a
 
 - 📚 **Curated Prompts**: Browse a collection of high-quality AI prompts, including a special "Vibe Prompts" section for app-specific or mood-based prompts.
 - ✨ **Generate Prompt Ideas**: Tell Apple Intelligence what a prompt should help with (or leave it empty for a surprise) and it writes a complete prompt, with a title and fill-in blanks, ready to review and save. Works for Prompts and Vibe Prompts, on device and offline. Devices without Apple Intelligence get an offline remix of the library instead.
-- ❤️ **Favorites**: Mark prompts as favorites for quick access.
+- ❤️ **Favorites**. Tap the heart in Prompts or Vibe Prompts to see saved items and on-device chats.
+- 🧰 **Skills directory**. Browse and search live Skills.sh leaderboards, read `SKILL.md` and security audits, and copy or share installation commands. Tap the heart on a skill to keep it in Saved on this device.
 - 🕘 **Recently Used & Most Used**: Prompts you copy, quick launch or run show up in a **Recently Used** shelf at the top of the Prompts tab, and the **Most Used** sort puts your go-to prompts first. Long-press a card to remove it, or tap **Clear**.
 - 👆 **Swipe Actions**: Swipe right on any prompt to favorite it, or left to copy or delete it. **Copy** is also the first item in every long-press menu.
 - ↩️ **Undo Delete**: Deleting a prompt (one, several, or from its page) happens right away, with an **Undo** button at the bottom of the screen for a few seconds. Undo brings it back exactly as it was, including favorites, category and usage history.
-- 📋 **Add from Clipboard or the Share Sheet**: Choose **Add from Clipboard** (the Prompts tab's **…** menu, or touch and hold **+** in Vibe Prompts), or share text from any app to **AI Prompts**. A short first line becomes the title. Shared prompts are added the next time you open the app.
-- 💾 **Backup & Restore**: In **Settings › Backup**, export your prompts, favorites, categories and on-device chats to a JSON file, and restore it on any device. Restoring merges by title and never deletes anything.
+- 📋 **Add from Clipboard or the Share Sheet**. Choose **Add from Clipboard** in the **…** menu in Prompts or Vibe Prompts, or share text from any app to **AI Prompts**. A short first line becomes the title. Shared prompts are added the next time you open the app.
+- 💾 **Backup & Restore**. In **Settings › Backup**, export your prompts, favorite prompts, categories and on-device chats to a JSON file, and restore it on any device. Restoring merges by title and never deletes anything.
 - 🆕 **Fresh Prompts Without an Update**: New prompts published to [`content/feed.json`](content/feed.json) reach every install on next launch, marked **NEW** with a "new prompts added" banner. Deleted prompts never come back.
 - 📱 **Widgets**: *Prompt of the Day* (Home Screen and Lock Screen) and *Favorite Prompts*. Tap to open the prompt, or tap its copy button to copy it without opening the app.
 - 🗣️ **Siri & Shortcuts**: Copy, open, or get a random prompt with App Shortcuts, Siri, and Spotlight. On iOS 26 with Apple Intelligence, the **Run Prompt with Apple Intelligence** action runs a prompt (optionally with your own input) on device and returns the answer, which is also saved to Chats.
@@ -38,7 +39,7 @@ A Swift iOS app for managing, browsing, and sharing AI prompts. Inspired by [f/a
 - 🔍 **Prompt Details**: View detailed information for each prompt, including contributor, tech stack, and its size in words and estimated tokens.
 - 🔎 **Smarter Search**: Search matches every word you type, in any order, ignoring case and accents, and also looks at categories, tech stacks and contributors. The best matches (titles that start with or contain your words) come first. Recent searches are suggested in every search field; in the Search tab, swipe one to remove it or tap **Clear**.
 - 🎲 **Surprise Me**: In the Prompts tab's **…** menu, open a random prompt from the ones currently listed.
-- 🖥️ **Modern SwiftUI Interface**: Clean, tab-based navigation for Prompts, Vibe Prompts, Favorites, and More.
+- 🖥️ **Modern SwiftUI Interface**. Tab-based navigation for Prompts, Vibe Prompts, Skills, and More.
 - 💻 **Mac App**: The same app runs natively on Mac (Mac Catalyst, universal purchase) with a sidebar instead of the tab bar and lists kept in a readable column. The Mac app has no ads. Mac App Store listing and screenshots: [`release-assets/1.6.0/mac-store-listing`](release-assets/1.6.0/mac-store-listing).
 - 🫧 **Liquid Glass Design**: On iOS 26 the app uses Liquid Glass throughout: a floating tab bar that shrinks while you scroll, a dedicated Search tab that searches prompts and vibe prompts together, and glass buttons, chips, quick launch pills, and cards. iOS 17.4–25 keep the original look.
 - 🧩 **Modular Architecture**: Includes a reusable `MoreApps` module for app recommendations, with localization support.
@@ -135,7 +136,7 @@ This project is inspired by [f/awesome-chatgpt-prompts](https://github.com/f/awe
 
 ## ✨ Generating Prompt Ideas
 
-Tap ✨ (**Generate Prompt Idea** in the Prompts tab's **…** menu, or the sparkles button in Vibe Prompts):
+Choose **Generate Prompt Idea** from the **…** menu in Prompts or Vibe Prompts.
 
 - **With Apple Intelligence** (iOS 26): describe what the prompt should help with, or leave it empty for a surprise. The on-device model writes a title and the prompt, using `{{blanks}}` for details only you know; for vibe prompts it also suggests a tech stack. The add form opens with the result so you can edit it before saving.
 - **Without it**: a Markov chain built from the bundled prompts remixes the library into a new idea, fully offline.

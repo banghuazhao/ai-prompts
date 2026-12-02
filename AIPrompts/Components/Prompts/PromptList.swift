@@ -436,166 +436,7 @@ struct PromptListView: View {
     var body: some View {
         NavigationStack {
             VStack {
-                List {
-                    // Filtering and sorting run once per update rather than for every use below.
-                    let visiblePrompts = model.filteredPrompts
-
-                    if !model.isSelecting {
-                        LibraryFilterButton(
-                            title: "Categories",
-                            selection: categorySelection,
-                            symbol: "square.grid.2x2"
-                        ) {
-                            model.onTapSelectCategory()
-                        }
-                        .listRowInsets(EdgeInsets(top: 12, leading: 18, bottom: 8, trailing: 18))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-
-                        if model.filterOption != .new && model.searchText.isEmpty {
-                            let newCount = model.newPromptsCount
-                            if newCount > 0 {
-                                NewPromptsBanner(count: newCount) {
-                                    model.onTapNewPromptsBanner()
-                                }
-                                .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 8, trailing: 18))
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
-                            }
-                        }
-
-                        if model.showsRecentlyUsed {
-                            let recentPrompts = model.recentPrompts
-                            if !recentPrompts.isEmpty {
-                                RecentlyUsedShelf(
-                                    prompts: recentPrompts,
-                                    onSelect: { model.openedPrompt = $0 },
-                                    onCustomize: { model.route = .customizing($0) },
-                                    onRemove: { PromptUsage.remove(promptID: $0.id) },
-                                    onClear: { PromptUsage.removeAll() }
-                                )
-                                .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 12, trailing: 18))
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
-                            }
-                        }
-                    }
-
-                    HStack {
-                        Text(resultsTitle)
-                            .font(.title3.weight(.semibold))
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer()
-                        Text(visiblePrompts.count, format: .number)
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("\(visiblePrompts.count) prompts"))
-                    }
-                    .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 7, trailing: 18))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-
-                    ForEach(visiblePrompts) { prompt in
-                        Group {
-                            if model.isSelecting {
-                                let isSelected = model.selectedIDs.contains(prompt.id)
-                                Button {
-                                    Haptics.shared.vibrateIfEnabled()
-                                    model.toggleSelection(prompt)
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                                            .font(.title3)
-                                            .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
-                                        PromptRowView(
-                                            prompt: prompt,
-                                            showsActions: false,
-                                            onFavorite: {}
-                                        )
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityAddTraits(isSelected ? .isSelected : [])
-                            } else {
-                                NavigationLink(
-                                    destination: PromptDetailView(
-                                        model: PromptDetailModel(prompt: prompt)
-                                    )
-                                    .onAppear { model.rememberSearch() }
-                                ) {
-                                    PromptRowView(
-                                        prompt: prompt,
-                                        onFavorite: { model.onFavorite(prompt) }
-                                    )
-                                    .contextMenu {
-                                        Button(action: {
-                                            Haptics.shared.vibrateIfEnabled()
-                                            model.onCopy(prompt)
-                                        }) {
-                                            Label("Copy", systemImage: "doc.on.doc")
-                                        }
-                                        OpenInDefaultLLMButton(
-                                            prompt: prompt.prompt,
-                                            onNeedsBlanks: { model.route = .customizing(prompt) }
-                                        ) {
-                                            PromptUsage.record(promptID: prompt.id)
-                                        }
-                                        Button(action: {
-                                            Haptics.shared.vibrateIfEnabled()
-                                            model.onEdit(prompt)
-                                        }) {
-                                            Label("Edit", systemImage: "pencil")
-                                        }
-                                        Button(action: {
-                                            Haptics.shared.vibrateIfEnabled()
-                                            model.onDuplicate(prompt)
-                                        }) {
-                                            Label("Duplicate", systemImage: "plus.square.on.square")
-                                        }
-                                        Button(action: {
-                                            Haptics.shared.vibrateIfEnabled()
-                                            model.onFavorite(prompt)
-                                        }) {
-                                            Label(prompt.isFavorite ? "Unfavorite" : "Favorite", systemImage: prompt.isFavorite ? "heart.slash" : "heart")
-                                        }
-                                        Button(role: .destructive, action: {
-                                            Haptics.shared.vibrateIfEnabled()
-                                            model.onDelete(prompt)
-                                        }) {
-                                            Label("Delete", systemImage: "trash")
-                                        }
-                                    }
-                                }
-                                .promptSwipeActions(
-                                    isFavorite: prompt.isFavorite,
-                                    onFavorite: { model.onFavorite(prompt) },
-                                    onCopy: { model.onCopy(prompt) },
-                                    onDelete: { model.onDelete(prompt) }
-                                )
-                            }
-                        }
-                        .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 4, trailing: 18))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                    }
-
-                    if visiblePrompts.isEmpty {
-                        ContentUnavailableView(
-                            model.searchText.isEmpty ? "No prompts here yet" : "No matching prompts",
-                            systemImage: "sparkle.magnifyingglass",
-                            description: Text(model.searchText.isEmpty ? "Try another category or filter." : "Try a different search term.")
-                        )
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                    }
-                }
-                .listStyle(.plain)
-                .navigationLinkIndicatorVisibility(.hidden)
-                .scrollContentBackground(.hidden)
-                .background(AIStudioPalette.canvas)
-                .navigationDestination(item: $model.openedPrompt) { prompt in
-                    PromptDetailView(model: PromptDetailModel(prompt: prompt))
-                }
+                libraryList
             }
             .safeAreaInset(edge: .bottom) {
                 if model.isSelecting {
@@ -659,80 +500,12 @@ struct PromptListView: View {
             .onAppear {
                 model.reloadRecentSearches()
             }
-            .navigationTitle(model.isSelecting ? Text("\(model.selectedIDs.count) Selected") : Text("Prompts"))
+            .navigationTitle(libraryTitle)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Menu {
-                        Button("Categories", systemImage: "square.grid.2x2") {
-                            Haptics.shared.vibrateIfEnabled()
-                            model.onTapSelectCategory()
-                        }
-                        Section(header: Text("Sort By")) {
-                            Picker("Sort", selection: $model.sortOption) {
-                                ForEach(PromptListModel.SortOption.allCases) { option in
-                                    Text(LocalizedStringKey(option.rawValue)).tag(option)
-                                }
-                            }
-                        }
-                        Section(header: Text("Filter")) {
-                            Picker("Filter", selection: $model.filterOption) {
-                                ForEach(PromptListModel.FilterOption.allCases) { option in
-                                    Text(LocalizedStringKey(option.rawValue)).tag(option)
-                                }
-                            }
-                        }
-                    } label: {
-                        Label("Sort & Filter", systemImage: model.isDefault && model.selectedCategory == nil ? "arrow.up.arrow.down" : "arrow.up.arrow.down.circle.fill")
-                    }
-                    .help("Sort and filter prompts")
-                }
-                
-                if model.isSelecting {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Button("Done") {
-                            Haptics.shared.vibrateIfEnabled()
-                            model.toggleSelecting()
-                        }
-                    }
-                } else {
-                    // Less frequent actions share one menu, so the title isn't squeezed.
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Menu {
-                            Button("Select Prompts", systemImage: "checkmark.circle") {
-                                Haptics.shared.vibrateIfEnabled()
-                                model.toggleSelecting()
-                            }
-                            Button("Surprise Me", systemImage: "dice") {
-                                Haptics.shared.vibrateIfEnabled()
-                                model.onSurpriseMe()
-                            }
-                            Button("Generate Prompt Idea", systemImage: "sparkles") {
-                                Haptics.shared.vibrateIfEnabled()
-                                model.onGenerateIdea()
-                            }
-                            Button("Add from Clipboard", systemImage: "doc.on.clipboard") {
-                                Haptics.shared.vibrateIfEnabled()
-                                model.onAddFromClipboard()
-                            }
-                            .disabled(!model.canAddFromClipboard)
-                        } label: {
-                            Label("More", systemImage: "ellipsis")
-                        }
-                        .help("More actions")
-                    }
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Button(action: {
-                            Haptics.shared.vibrateIfEnabled()
-                            model.route = .showingAddPrompt
-                        }) {
-                            Image(systemName: "plus")
-                        }
-                        .accessibilityLabel("Add prompt")
-                        .help("Add prompt")
-                    }
-                }
+            .navigationDestination(for: FavoritesViewModel.Collection.self) { collection in
+                FavoritesView(initialCollection: collection)
             }
+            .toolbar { libraryToolbar }
             .sheet(isPresented: Binding($model.route.showingAddPrompt)) {
                 PromptFormView(
                     model: PromptFormModel { _ in
@@ -802,6 +575,255 @@ struct PromptListView: View {
                 ) { topic in
                     try await model.generateIdea(about: topic)
                 }
+            }
+        }
+    }
+
+    private var libraryTitle: Text {
+        model.isSelecting ? Text("\(model.selectedIDs.count) Selected") : Text("Prompts")
+    }
+
+    private var libraryList: some View {
+        List {
+            // Filtering and sorting run once per update rather than for every use below.
+            let visiblePrompts = model.filteredPrompts
+
+            if !model.isSelecting {
+                LibraryFilterButton(
+                    title: "Categories",
+                    selection: categorySelection,
+                    symbol: "square.grid.2x2"
+                ) {
+                    model.onTapSelectCategory()
+                }
+                .listRowInsets(EdgeInsets(top: 12, leading: 18, bottom: 8, trailing: 18))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+
+                if model.filterOption != .new && model.searchText.isEmpty {
+                    let newCount = model.newPromptsCount
+                    if newCount > 0 {
+                        NewPromptsBanner(count: newCount) {
+                            model.onTapNewPromptsBanner()
+                        }
+                        .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 8, trailing: 18))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    }
+                }
+
+                if model.showsRecentlyUsed {
+                    let recentPrompts = model.recentPrompts
+                    if !recentPrompts.isEmpty {
+                        RecentlyUsedShelf(
+                            prompts: recentPrompts,
+                            onSelect: { model.openedPrompt = $0 },
+                            onCustomize: { model.route = .customizing($0) },
+                            onRemove: { PromptUsage.remove(promptID: $0.id) },
+                            onClear: { PromptUsage.removeAll() }
+                        )
+                        .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 12, trailing: 18))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    }
+                }
+            }
+
+            HStack {
+                Text(resultsTitle)
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text(visiblePrompts.count, format: .number)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("\(visiblePrompts.count) prompts"))
+            }
+            .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 7, trailing: 18))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+
+            ForEach(visiblePrompts) { prompt in
+                Group {
+                    if model.isSelecting {
+                        let isSelected = model.selectedIDs.contains(prompt.id)
+                        Button {
+                            Haptics.shared.vibrateIfEnabled()
+                            model.toggleSelection(prompt)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                    .font(.title3)
+                                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                                PromptRowView(
+                                    prompt: prompt,
+                                    showsActions: false,
+                                    onFavorite: {}
+                                )
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    } else {
+                        NavigationLink(
+                            destination: PromptDetailView(
+                                model: PromptDetailModel(prompt: prompt)
+                            )
+                            .onAppear { model.rememberSearch() }
+                        ) {
+                            PromptRowView(
+                                prompt: prompt,
+                                onFavorite: { model.onFavorite(prompt) }
+                            )
+                            .contextMenu {
+                                Button(action: {
+                                    Haptics.shared.vibrateIfEnabled()
+                                    model.onCopy(prompt)
+                                }) {
+                                    Label("Copy", systemImage: "doc.on.doc")
+                                }
+                                OpenInDefaultLLMButton(
+                                    prompt: prompt.prompt,
+                                    onNeedsBlanks: { model.route = .customizing(prompt) }
+                                ) {
+                                    PromptUsage.record(promptID: prompt.id)
+                                }
+                                Button(action: {
+                                    Haptics.shared.vibrateIfEnabled()
+                                    model.onEdit(prompt)
+                                }) {
+                                    Label("Edit", systemImage: "pencil")
+                                }
+                                Button(action: {
+                                    Haptics.shared.vibrateIfEnabled()
+                                    model.onDuplicate(prompt)
+                                }) {
+                                    Label("Duplicate", systemImage: "plus.square.on.square")
+                                }
+                                Button(action: {
+                                    Haptics.shared.vibrateIfEnabled()
+                                    model.onFavorite(prompt)
+                                }) {
+                                    Label(prompt.isFavorite ? "Unfavorite" : "Favorite", systemImage: prompt.isFavorite ? "heart.slash" : "heart")
+                                }
+                                Button(role: .destructive, action: {
+                                    Haptics.shared.vibrateIfEnabled()
+                                    model.onDelete(prompt)
+                                }) {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
+                        }
+                        .promptSwipeActions(
+                            isFavorite: prompt.isFavorite,
+                            onFavorite: { model.onFavorite(prompt) },
+                            onCopy: { model.onCopy(prompt) },
+                            onDelete: { model.onDelete(prompt) }
+                        )
+                    }
+                }
+                .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 4, trailing: 18))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            }
+
+            if visiblePrompts.isEmpty {
+                ContentUnavailableView(
+                    model.searchText.isEmpty ? "No prompts here yet" : "No matching prompts",
+                    systemImage: "sparkle.magnifyingglass",
+                    description: Text(model.searchText.isEmpty ? "Try another category or filter." : "Try a different search term.")
+                )
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            }
+        }
+        .listStyle(.plain)
+        .navigationLinkIndicatorVisibility(.hidden)
+        .scrollContentBackground(.hidden)
+        .background(AIStudioPalette.canvas)
+        .navigationDestination(item: $model.openedPrompt) { prompt in
+            PromptDetailView(model: PromptDetailModel(prompt: prompt))
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var libraryToolbar: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarLeading) {
+            Menu {
+                Button("Categories", systemImage: "square.grid.2x2") {
+                    Haptics.shared.vibrateIfEnabled()
+                    model.onTapSelectCategory()
+                }
+                Section(header: Text("Sort By")) {
+                    Picker("Sort", selection: $model.sortOption) {
+                        ForEach(PromptListModel.SortOption.allCases) { option in
+                            Text(LocalizedStringKey(option.rawValue)).tag(option)
+                        }
+                    }
+                }
+                Section(header: Text("Filter")) {
+                    Picker("Filter", selection: $model.filterOption) {
+                        ForEach(PromptListModel.FilterOption.allCases) { option in
+                            Text(LocalizedStringKey(option.rawValue)).tag(option)
+                        }
+                    }
+                }
+            } label: {
+                Label("Sort & Filter", systemImage: model.isDefault && model.selectedCategory == nil ? "arrow.up.arrow.down" : "arrow.up.arrow.down.circle.fill")
+            }
+            .help("Sort and filter prompts")
+        }
+
+        if model.isSelecting {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Done") {
+                    Haptics.shared.vibrateIfEnabled()
+                    model.toggleSelecting()
+                }
+            }
+        } else {
+            ToolbarItem(placement: .navigationBarLeading) {
+                NavigationLink(value: FavoritesViewModel.Collection.prompts) {
+                    Label("Favorites", systemImage: "heart")
+                        .labelStyle(.iconOnly)
+                }
+                .accessibilityLabel("Favorites")
+                .help("Favorites")
+            }
+            // Less frequent actions share one menu, so the title isn't squeezed.
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Menu {
+                    Button("Select Prompts", systemImage: "checkmark.circle") {
+                        Haptics.shared.vibrateIfEnabled()
+                        model.toggleSelecting()
+                    }
+                    Button("Surprise Me", systemImage: "dice") {
+                        Haptics.shared.vibrateIfEnabled()
+                        model.onSurpriseMe()
+                    }
+                    Button("Generate Prompt Idea", systemImage: "sparkles") {
+                        Haptics.shared.vibrateIfEnabled()
+                        model.onGenerateIdea()
+                    }
+                    Button("Add from Clipboard", systemImage: "doc.on.clipboard") {
+                        Haptics.shared.vibrateIfEnabled()
+                        model.onAddFromClipboard()
+                    }
+                    .disabled(!model.canAddFromClipboard)
+                } label: {
+                    Label("More", systemImage: "ellipsis")
+                }
+                .help("More actions")
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button(action: {
+                    Haptics.shared.vibrateIfEnabled()
+                    model.route = .showingAddPrompt
+                }) {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("Add prompt")
+                .help("Add prompt")
             }
         }
     }

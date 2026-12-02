@@ -147,7 +147,7 @@ struct SettingView: View {
         } header: {
             Text("Backup")
         } footer: {
-            Text("Save your prompts, favorites, categories and chats to a file, then restore them on any device. Restoring adds to your library and never deletes anything.")
+            Text("Save your prompts, favorite prompts, categories and chats to a file, then restore them on any device. Restoring adds to your library and never deletes anything.")
         }
         .listRowBackground(AIStudioPalette.surface)
     }

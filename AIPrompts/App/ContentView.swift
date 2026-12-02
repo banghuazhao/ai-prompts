@@ -3,8 +3,10 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var selectedTab = ScreenshotLaunchConfiguration.initialTab
+    @State private var opensFavoritesOnLaunch = ScreenshotLaunchConfiguration.opensFavorites
+    @State private var deepLinkDestination: DeepLinkRouter.Destination?
     @FetchAll(PromptCategory.all) private var categories
-    @State private var router = DeepLinkRouter.shared
+    private let router = DeepLinkRouter.shared
     @AppStorage("selectedThemeColor") private var selectedThemeColor = ThemeColor.default.rawValue
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
     @Environment(\.scenePhase) private var scenePhase
@@ -20,6 +22,10 @@ struct ContentView: View {
         .tint((ThemeColor(rawValue: selectedThemeColor) ?? .default).primaryColor)
         .onAppear {
             appearance.apply()
+            if opensFavoritesOnLaunch {
+                opensFavoritesOnLaunch = false
+                deepLinkDestination = .favorites
+            }
         }
         .onChange(of: appearance) { _, newValue in
             newValue.apply()
@@ -28,17 +34,18 @@ struct ContentView: View {
             // Catches windows that weren't attached yet on first appearance.
             if newPhase == .active {
                 appearance.apply()
+                presentPendingIntent()
             }
         }
         .onOpenURL { url in
-            router.handle(url)
+            if let destination = router.destination(for: url) {
+                deepLinkDestination = destination
+            }
         }
-        .onChange(of: router.requestedTab) { _, tab in
-            guard let tab else { return }
-            selectedTab = tab
-            router.requestedTab = nil
+        .onChange(of: router.pendingDestination?.id, initial: true) {
+            presentPendingIntent()
         }
-        .sheet(item: $router.destination) { destination in
+        .sheet(item: $deepLinkDestination) { destination in
             NavigationStack {
                 Group {
                     switch destination {
@@ -46,24 +53,39 @@ struct ContentView: View {
                         PromptDetailView(model: PromptDetailModel(prompt: prompt))
                     case let .vibePrompt(vibePrompt):
                         VibePromptDetailView(model: VibePromptDetailModel(vibePrompt: vibePrompt))
+                    case .favorites:
+                        FavoritesView()
                     }
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Done") {
-                            router.destination = nil
+                            deepLinkDestination = nil
                         }
                     }
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if case .favorites = destination {
+                    UndoBanner()
+                        .padding(.bottom, 16)
                 }
             }
         }
         // Above the tab bar, so it stays put when a detail page that deleted its prompt closes.
         .overlay(alignment: .bottom) {
-            UndoBanner()
-                .padding(.bottom, 72)
+            if deepLinkDestination == nil {
+                UndoBanner()
+                    .padding(.bottom, 72)
+            }
         }
         // Last, so the router's sheet sees it too.
         .environment(\.promptCategories, categoriesByID)
+    }
+
+    private func presentPendingIntent() {
+        guard scenePhase == .active, let destination = router.takePendingDestination() else { return }
+        deepLinkDestination = destination
     }
 
     private var categoriesByID: [PromptCategory.ID: PromptCategory] {
@@ -84,8 +106,8 @@ struct ContentView: View {
                     .readableContentWidth()
             }
 
-            Tab("Favorites", systemImage: "heart.fill", value: 2) {
-                FavoritesView()
+            Tab("Skills", systemImage: "square.stack.3d.up", value: 2) {
+                SkillsDirectoryView()
             }
 
             Tab("More", systemImage: "ellipsis.circle", value: 3) {
@@ -120,9 +142,9 @@ struct ContentView: View {
                 }
                 .tag(1)
 
-            FavoritesView()
+            SkillsDirectoryView()
                 .tabItem {
-                    Label("Favorites", systemImage: "heart.fill")
+                    Label("Skills", systemImage: "square.stack.3d.up")
                 }
                 .tag(2)
 
