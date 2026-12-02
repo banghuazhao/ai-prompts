@@ -1,0 +1,7 @@
+{
+  "version": "1.7.0",
+  "build": "3",
+  "whatsNew": {
+    "en-US": "• Open Skills in the sidebar to explore and search Skills.sh. Read skill guides and security audit results, and save skills for later.\n• Browse, filter, and edit prompts in the refreshed libraries. Open Favorites using the heart icon in Prompts or Vibe Prompts."
+  }
+}

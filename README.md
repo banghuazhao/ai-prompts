@@ -70,6 +70,10 @@ A Swift iOS app for managing, browsing, and sharing AI prompts. Inspired by [f/a
 2. Open `AIPrompts.xcodeproj` in Xcode.
 3. Run the project on your simulator or device.
 
+### Mac Catalyst archive
+
+Run `Tools/archive-mac.sh -archivePath /path/to/AIPrompts-Mac.xcarchive` to create a signed Release archive. The script uses the project's Release signing settings and separates Xcode's macOS build-tool outputs from its Catalyst outputs.
+
 ### 🗂️ Project Structure
 
 - `AIPrompts/App/` – App entry point and main views (tab navigation)
